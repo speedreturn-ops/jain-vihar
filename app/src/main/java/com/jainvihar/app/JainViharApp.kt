@@ -4,6 +4,7 @@ import android.app.Application
 import com.jainvihar.app.alerts.AlertNotifier
 import com.jainvihar.app.alerts.AlertScheduler
 import com.jainvihar.app.data.Repo
+import com.jainvihar.app.ui.Lang
 import org.osmdroid.config.Configuration
 import java.io.File
 
@@ -11,8 +12,10 @@ class JainViharApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Repo.init(this)
+        Lang.code = Repo.data.value.language
         AlertNotifier.createChannel(this)
-        if (Repo.data.value.alertsEnabled) AlertScheduler.enable(this)
+        val d = Repo.data.value
+        if (d.alertsEnabled || d.followedMonkIds.isNotEmpty()) AlertScheduler.enable(this)
 
         // OpenStreetMap setup: identify the app and keep tile cache in private storage.
         Configuration.getInstance().apply {

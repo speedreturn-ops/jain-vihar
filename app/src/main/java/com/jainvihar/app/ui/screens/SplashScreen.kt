@@ -1,5 +1,6 @@
 package com.jainvihar.app.ui.screens
 
+import com.jainvihar.app.ui.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -47,12 +48,12 @@ fun SplashScreen(onDismiss: () -> Unit) {
                 .clip(RoundedCornerShape(12.dp)),
         )
         Spacer(Modifier.height(36.dp))
-        Text("Jain Vihar", style = MaterialTheme.typography.headlineLarge)
+        Text(tr("Jain Vihar"), style = MaterialTheme.typography.headlineLarge)
         Spacer(Modifier.height(4.dp))
-        Text("Jai Jinendra 🙏", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.tertiary)
+        Text(tr("Jai Jinendra 🙏"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.tertiary)
         Spacer(Modifier.height(16.dp))
         FlagStripe(Modifier.fillMaxWidth(0.4f), thickness = 4.dp)
         Spacer(Modifier.height(16.dp))
-        Text("Vihar Seva · Tirth Yatra", style = MaterialTheme.typography.bodyMedium, color = Muted)
+        Text(tr("Vihar Seva · Tirth Yatra"), style = MaterialTheme.typography.bodyMedium, color = Muted)
     }
 }

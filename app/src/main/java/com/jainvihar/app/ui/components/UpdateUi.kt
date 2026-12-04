@@ -1,5 +1,6 @@
 package com.jainvihar.app.ui.components
 
+import com.jainvihar.app.ui.tr
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -54,29 +55,29 @@ fun UpdateCard() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.SystemUpdate, null, tint = MaterialTheme.colorScheme.tertiary)
             Spacer(Modifier.width(8.dp))
-            Text("App updates", style = MaterialTheme.typography.titleMedium)
+            Text(tr("App updates"), style = MaterialTheme.typography.titleMedium)
         }
         Text("Installed version: $versionName", style = MaterialTheme.typography.bodyMedium)
 
         when (val s = state) {
             is State.Idle -> {
-                Button(onClick = { UpdateManager.check(context, silent = false) }) { Text("Check for updates") }
+                Button(onClick = { UpdateManager.check(context, silent = false) }) { Text(tr("Check for updates")) }
             }
             is State.Checking -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text("Checking…", style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("Checking…"), style = MaterialTheme.typography.bodyMedium)
                 }
             }
             is State.UpToDate -> {
-                Text("You have the latest version. ✓", style = MaterialTheme.typography.bodyMedium)
-                OutlinedButton(onClick = { UpdateManager.check(context, silent = false) }) { Text("Check again") }
+                Text(tr("You have the latest version. ✓"), style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(onClick = { UpdateManager.check(context, silent = false) }) { Text(tr("Check again")) }
             }
             is State.Available -> {
                 Text("New version ${s.info.versionName} is available.", style = MaterialTheme.typography.titleSmall)
                 if (s.info.notes.isNotBlank()) Text(s.info.notes, style = MaterialTheme.typography.bodySmall, color = Muted)
-                Button(onClick = { UpdateManager.download(context) }) { Text("Update now") }
+                Button(onClick = { UpdateManager.download(context) }) { Text(tr("Update now")) }
             }
             is State.Downloading -> {
                 Text("Downloading ${s.info.versionName}… ${s.percent}%", style = MaterialTheme.typography.bodyMedium)
@@ -84,15 +85,15 @@ fun UpdateCard() {
             }
             is State.Ready -> {
                 Text("Ready to install version ${s.info.versionName}.", style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = { installOrExplain(context) }) { Text("Install") }
+                Button(onClick = { installOrExplain(context) }) { Text(tr("Install")) }
             }
             is State.Error -> {
                 Text(s.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                OutlinedButton(onClick = { UpdateManager.check(context, silent = false) }) { Text("Try again") }
+                OutlinedButton(onClick = { UpdateManager.check(context, silent = false) }) { Text(tr("Try again")) }
             }
         }
         Text(
-            "Updating keeps all your reports and settings. There's no need to uninstall.",
+            tr("Updating keeps all your reports and settings. There's no need to uninstall."),
             style = MaterialTheme.typography.bodySmall, color = Muted,
         )
     }
@@ -110,7 +111,7 @@ fun UpdatePrompt() {
     when (s) {
         is State.Available -> AlertDialog(
             onDismissRequest = { dismissed = true },
-            title = { Text("Update available") },
+            title = { Text(tr("Update available")) },
             text = {
                 Text(
                     "Version ${s.info.versionName} is ready." +
@@ -119,18 +120,18 @@ fun UpdatePrompt() {
                 )
             },
             confirmButton = {
-                TextButton(onClick = { dismissed = true; UpdateManager.download(context) }) { Text("Update now") }
+                TextButton(onClick = { dismissed = true; UpdateManager.download(context) }) { Text(tr("Update now")) }
             },
-            dismissButton = { TextButton(onClick = { dismissed = true }) { Text("Later") } },
+            dismissButton = { TextButton(onClick = { dismissed = true }) { Text(tr("Later")) } },
         )
         is State.Ready -> AlertDialog(
             onDismissRequest = { dismissed = true },
-            title = { Text("Update downloaded") },
+            title = { Text(tr("Update downloaded")) },
             text = { Text("Tap Install to finish updating to version ${s.info.versionName}.") },
             confirmButton = {
-                TextButton(onClick = { dismissed = true; installOrExplain(context) }) { Text("Install") }
+                TextButton(onClick = { dismissed = true; installOrExplain(context) }) { Text(tr("Install")) }
             },
-            dismissButton = { TextButton(onClick = { dismissed = true }) { Text("Later") } },
+            dismissButton = { TextButton(onClick = { dismissed = true }) { Text(tr("Later")) } },
         )
         else -> Unit
     }

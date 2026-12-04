@@ -18,6 +18,22 @@ object SeedData {
     private const val HOUR = 60L * 60 * 1000
     private const val DAY = 24 * HOUR
 
+    /** Two demo Seva requests so the Seva board isn't empty at first launch. */
+    fun demoSeva(now: Long = System.currentTimeMillis()): List<SevaRequest> = listOf(
+        SevaRequest(
+            id = "demo-seva-1", monkId = "demo-a", kind = SevaKind.WATER, place = "Near Sihor road (demo)",
+            lat = 21.69, lng = 71.85, neededBy = "Tomorrow morning", note = "Boiled water for the group at the next halt.",
+            requester = "Demo user", contactPhone = "0000000000", createdAt = now - 2 * HOUR,
+            status = Status.VERIFIED, isSample = true,
+        ),
+        SevaRequest(
+            id = "demo-seva-2", monkId = "demo-b", kind = SevaKind.VIHAR_SEVAK, place = "Mahwa to Shri Mahaveerji (demo)",
+            lat = 27.05, lng = 76.93, neededBy = "Next 2 days", note = "A Vihar sevak is needed to walk with the group.",
+            requester = "Demo user", contactPhone = "0000000000", createdAt = now - 5 * HOUR,
+            status = Status.PENDING, isSample = true,
+        ),
+    )
+
     fun create(): AppData {
         val now = System.currentTimeMillis()
 
@@ -81,6 +97,6 @@ object SeedData {
             s("sc1", demoC, 19.2307, 72.8567, "Borivali (demo)", "Bhayandar", 2 * HOUR, Status.PENDING, "Demo user"),
         )
 
-        return AppData(monks = listOf(demoA, demoB, demoC), sightings = sightings, tirths = tirths)
+        return AppData(monks = listOf(demoA, demoB, demoC), sightings = sightings, tirths = tirths, seva = demoSeva(now))
     }
 }

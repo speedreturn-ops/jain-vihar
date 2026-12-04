@@ -2,6 +2,7 @@
 
 package com.jainvihar.app.ui.screens
 
+import com.jainvihar.app.ui.tr
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -51,6 +52,8 @@ import com.jainvihar.app.data.Monk
 import com.jainvihar.app.data.Repo
 import com.jainvihar.app.data.Sighting
 import com.jainvihar.app.data.Status
+import com.jainvihar.app.data.Visibility
+import com.jainvihar.app.data.isStale
 import com.jainvihar.app.data.distanceKm
 import com.jainvihar.app.data.latestAny
 import com.jainvihar.app.data.latestVerified
@@ -116,14 +119,14 @@ fun MonksScreen(onOpenMonk: (String) -> Unit, onReport: () -> Unit) {
         }
 
     ScreenScaffold(
-        title = "Maharaj Ji & Mata Ji on Vihar",
+        title = tr("Maharaj Ji & Mata Ji on Vihar"),
         subtitle = "${rows.size} shown · tap for path & directions",
         topLevel = true,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onReport,
                 icon = { Icon(Icons.Filled.AddLocationAlt, null) },
-                text = { Text("Report") },
+                text = { Text(tr("Report")) },
                 containerColor = MaterialTheme.colorScheme.primary,
             )
         },
@@ -138,7 +141,7 @@ fun MonksScreen(onOpenMonk: (String) -> Unit, onReport: () -> Unit) {
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Search name, samuday, sect") },
+                    placeholder = { Text(tr("Search name, samuday, sect")) },
                     leadingIcon = { Icon(Icons.Filled.Search, null) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
@@ -163,7 +166,7 @@ fun MonksScreen(onOpenMonk: (String) -> Unit, onReport: () -> Unit) {
                     FilterChip(
                         selected = verifiedOnly,
                         onClick = { verifiedOnly = !verifiedOnly },
-                        label = { Text("Verified only") },
+                        label = { Text(tr("Verified only")) },
                     )
                 }
             }
@@ -211,11 +214,15 @@ private fun MonkCard(m: Monk, s: Sighting?, isVerified: Boolean, km: Double?, on
                     Icon(Icons.Filled.Schedule, null, Modifier.size(16.dp), tint = Muted)
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        timeAgo(s.reportedAt) + if (s.headingTo.isNotBlank()) " · heading to ${s.headingTo}" else "",
+                        timeAgo(s.reportedAt) +
+                            (if (s.headingTo.isNotBlank()) " · heading to ${s.headingTo}" else "") +
+                            (if (s.isStale()) " · old report" else ""),
                         style = MaterialTheme.typography.bodySmall,
                         color = Muted,
                     )
                 }
+            } else if (m.visibility == Visibility.HIDDEN) {
+                Text(tr("Location hidden for privacy"), style = MaterialTheme.typography.bodySmall, color = Muted)
             }
         }
     }

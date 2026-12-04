@@ -1,5 +1,6 @@
 package com.jainvihar.app.ui.screens
 
+import com.jainvihar.app.ui.tr
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,7 +38,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.jainvihar.app.data.Repo
-import com.jainvihar.app.data.Status
 import com.jainvihar.app.data.pendingSightings
 import com.jainvihar.app.data.pendingTirthUpdates
 import com.jainvihar.app.ui.components.BottomSpace
@@ -55,11 +55,9 @@ fun ProfileScreen(onOpenAdmin: () -> Unit) {
     var showPin by remember { mutableStateOf(false) }
     var confirmRemoveDemo by remember { mutableStateOf(false) }
 
-    val mine = data.sightings.filter { it.reporter.isNotBlank() && it.reporter.equals(data.userName, ignoreCase = true) }
-    val myVerified = mine.count { it.status == Status.VERIFIED }
     val pendingCount = data.pendingSightings().size + data.pendingTirthUpdates().size
 
-    ScreenScaffold(title = "Profile", topLevel = true) { padding ->
+    ScreenScaffold(title = tr("Profile"), topLevel = true) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -71,19 +69,19 @@ fun ProfileScreen(onOpenAdmin: () -> Unit) {
                     style = MaterialTheme.typography.titleLarge,
                 )
                 Text(
-                    "The five colours of the Jain flag honour the Pancha Parameshthi: " +
+                    tr("The five colours of the Jain flag honour the Pancha Parameshthi: ") +
                         "white – Arihant, red – Siddha, yellow – Acharya, green – Upadhyay, blue – Sadhu.",
                     style = MaterialTheme.typography.bodySmall, color = Muted,
                 )
             }
 
             SectionCard {
-                Text("Your name", style = MaterialTheme.typography.titleMedium)
-                Text("Shown on the sightings and updates you contribute.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text(tr("Your name"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Shown on the sightings and updates you contribute."), style = MaterialTheme.typography.bodySmall, color = Muted)
                 OutlinedTextField(
                     value = name, onValueChange = { name = it },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    placeholder = { Text("e.g. Ramesh Shah, Ahmedabad") },
+                    placeholder = { Text(tr("e.g. Ramesh Shah, Ahmedabad")) },
                 )
                 Button(
                     onClick = {
@@ -91,54 +89,50 @@ fun ProfileScreen(onOpenAdmin: () -> Unit) {
                         Toast.makeText(context, "Saved", Toast.LENGTH_SHORT).show()
                     },
                     enabled = name.trim() != data.userName && name.isNotBlank(),
-                ) { Text("Save") }
+                ) { Text(tr("Save")) }
             }
 
             AlertsCard()
 
             UpdateCard()
 
-            SectionCard {
-                Text("Your Seva", style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Stat("${mine.size}", "Reports")
-                    Stat("$myVerified", "Verified")
-                }
-            }
+            ContributionCard()
+
+            LanguageCard()
 
             SectionCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.AdminPanelSettings, null, tint = MaterialTheme.colorScheme.tertiary)
                     Spacer(Modifier.width(8.dp))
-                    Text("Admin / Moderator", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Admin / Moderator"), style = MaterialTheme.typography.titleMedium)
                 }
                 if (data.isAdmin) {
                     Text("Admin mode is on. $pendingCount item(s) waiting for review.", style = MaterialTheme.typography.bodyMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = onOpenAdmin) { Text("Open verification queue") }
-                        OutlinedButton(onClick = { Repo.disableAdmin() }) { Text("Exit admin") }
+                        Button(onClick = onOpenAdmin) { Text(tr("Open verification queue")) }
+                        OutlinedButton(onClick = { Repo.disableAdmin() }) { Text(tr("Exit admin")) }
                     }
                     if (data.monks.any { it.isSample }) {
-                        TextButton(onClick = { confirmRemoveDemo = true }) { Text("Remove demo Vihar data") }
+                        TextButton(onClick = { confirmRemoveDemo = true }) { Text(tr("Remove demo Vihar data")) }
                     }
                 } else {
                     Text(
-                        "Trusted community moderators verify sightings to keep information accurate.",
+                        tr("Trusted community moderators verify sightings to keep information accurate."),
                         style = MaterialTheme.typography.bodySmall, color = Muted,
                     )
-                    OutlinedButton(onClick = { showPin = true }) { Text("Enter admin PIN") }
+                    OutlinedButton(onClick = { showPin = true }) { Text(tr("Enter admin PIN")) }
                 }
             }
 
             SectionCard {
-                Text("About", style = MaterialTheme.typography.titleMedium)
+                Text(tr("About"), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Jain Vihar supports Vihara Seva and Tirth yatra planning with community-reported, admin-verified information. " +
+                    tr("Jain Vihar supports Vihara Seva and Tirth yatra planning with community-reported, admin-verified information. ") +
                         "Always confirm a Maharaj Ji's or Mata Ji's location locally before travelling, and follow the guidance of the sangh.",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(
-                    "This version stores data on this phone only. Map data © OpenStreetMap contributors.",
+                    tr("This version stores data on this phone only. Map data © OpenStreetMap contributors."),
                     style = MaterialTheme.typography.bodySmall, color = Muted,
                 )
             }
@@ -151,7 +145,7 @@ fun ProfileScreen(onOpenAdmin: () -> Unit) {
         var wrong by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { showPin = false },
-            title = { Text("Admin PIN") },
+            title = { Text(tr("Admin PIN")) },
             text = {
                 Column {
                     OutlinedTextField(
@@ -159,28 +153,28 @@ fun ProfileScreen(onOpenAdmin: () -> Unit) {
                         singleLine = true, isError = wrong,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        supportingText = { if (wrong) Text("Incorrect PIN") },
+                        supportingText = { if (wrong) Text(tr("Incorrect PIN")) },
                     )
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     if (Repo.tryEnableAdmin(pin)) showPin = false else wrong = true
-                }) { Text("Unlock") }
+                }) { Text(tr("Unlock")) }
             },
-            dismissButton = { TextButton(onClick = { showPin = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { showPin = false }) { Text(tr("Cancel")) } },
         )
     }
 
     if (confirmRemoveDemo) {
         AlertDialog(
             onDismissRequest = { confirmRemoveDemo = false },
-            title = { Text("Remove demo data?") },
-            text = { Text("This deletes the three demo Vihar groups and their sightings. The Tirth directory is kept. This can't be undone.") },
+            title = { Text(tr("Remove demo data?")) },
+            text = { Text(tr("This deletes the three demo Vihar groups and their sightings. The Tirth directory is kept. This can't be undone.")) },
             confirmButton = {
-                TextButton(onClick = { Repo.removeSampleData(); confirmRemoveDemo = false }) { Text("Remove") }
+                TextButton(onClick = { Repo.removeSampleData(); confirmRemoveDemo = false }) { Text(tr("Remove")) }
             },
-            dismissButton = { TextButton(onClick = { confirmRemoveDemo = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmRemoveDemo = false }) { Text(tr("Cancel")) } },
         )
     }
 }

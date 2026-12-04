@@ -1,5 +1,6 @@
 package com.jainvihar.app.ui.screens
 
+import com.jainvihar.app.ui.tr
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -85,7 +86,7 @@ fun AlertsCard() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.NotificationsActive, null, tint = MaterialTheme.colorScheme.tertiary)
             Spacer(Modifier.width(8.dp))
-            Text("Nearby Vihar alerts", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(tr("Nearby Vihar alerts"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             Switch(
                 checked = data.alertsEnabled,
                 onCheckedChange = { on ->
@@ -104,7 +105,7 @@ fun AlertsCard() {
             )
         }
         Text(
-            "Get a notification when a verified Maharaj Ji, Mata Ji, Acharya Shree or Aryika Mata Ji on Vihar comes within this distance of you.",
+            tr("Get a notification when a verified Maharaj Ji, Mata Ji, Acharya Shree or Aryika Mata Ji on Vihar comes within this distance of you."),
             style = MaterialTheme.typography.bodySmall, color = Muted,
         )
         Text("Alert distance: ${radius.roundToInt()} km", style = MaterialTheme.typography.titleSmall)
@@ -120,14 +121,14 @@ fun AlertsCard() {
         )
         if (data.alertsEnabled && backgroundMissing) {
             Text(
-                "For alerts while the app is closed, set Location to \"Allow all the time\" in the app's settings.",
+                tr("For alerts while the app is closed, set Location to \"Allow all the time\" in the app's settings."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
             )
             OutlinedButton(onClick = {
                 context.startActivity(
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
                 )
-            }) { Text("Open app settings") }
+            }) { Text(tr("Open app settings")) }
         }
         if (data.alertsEnabled) {
             OutlinedButton(onClick = {
@@ -136,10 +137,10 @@ fun AlertsCard() {
                     "Notifications are working. You'll be alerted when a Maharaj Ji or Mata Ji is within ${radius.roundToInt()} km.",
                 )
                 if (!ok) Toast.makeText(context, "Notifications are blocked. Allow them in app settings.", Toast.LENGTH_LONG).show()
-            }) { Text("Send test notification") }
+            }) { Text(tr("Send test notification")) }
         }
         Text(
-            "Alerts currently use the sightings stored on this phone. Alerts for sightings reported by other users need the shared online database.",
+            tr("Alerts currently use the sightings stored on this phone. Alerts for sightings reported by other users need the shared online database."),
             style = MaterialTheme.typography.bodySmall, color = Muted,
         )
     }

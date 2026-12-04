@@ -1,6 +1,17 @@
 package com.jainvihar.app.ui.screens
 
+import com.jainvihar.app.ui.tr
 import androidx.compose.foundation.layout.Arrangement
+import android.widget.Toast
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.IconButton
+import com.jainvihar.app.data.BookingStatus
+import com.jainvihar.app.ui.components.openWhatsApp
+import com.jainvihar.app.ui.components.tirthShareText
+import com.jainvihar.app.ui.theme.Saffron
+import com.jainvihar.app.ui.theme.VerifiedGreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -69,14 +80,32 @@ fun TirthDetailScreen(tirthId: String, onBack: () -> Unit, onSuggest: () -> Unit
     var showBooking by remember { mutableStateOf(false) }
 
     if (t == null) {
-        ScreenScaffold(title = "Not found", onBack = onBack) { p ->
+        ScreenScaffold(title = tr("Not found"), onBack = onBack) { p ->
             EmptyState("Not found", "This Tirth may have been removed.", Modifier.padding(p))
         }
         return
     }
     val pendingUpdates = data.tirthUpdates.count { it.tirthId == tirthId && it.status == Status.PENDING }
 
-    ScreenScaffold(title = t.name, subtitle = "${t.city}, ${t.state}", onBack = onBack) { padding ->
+    val saved = tirthId in data.savedTirthIds
+    ScreenScaffold(
+        title = t.name,
+        subtitle = "${t.city}, ${t.state}",
+        onBack = onBack,
+        actions = {
+            IconButton(onClick = {
+                Repo.toggleSavedTirth(tirthId)
+                Toast.makeText(context, if (saved) "Removed from your yatra" else "Saved to your yatra", Toast.LENGTH_SHORT).show()
+            }) {
+                Icon(
+                    if (saved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                    contentDescription = if (saved) "Remove from saved" else "Save for yatra",
+                    tint = if (saved) Saffron else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            IconButton(onClick = { shareText(context, tirthShareText(t)) }) { Icon(Icons.Filled.Share, "Share") }
+        },
+    ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -100,20 +129,20 @@ fun TirthDetailScreen(tirthId: String, onBack: () -> Unit, onSuggest: () -> Unit
                     }) {
                         Icon(Icons.Filled.Directions, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Directions")
+                        Text(tr("Directions"))
                     }
                     if (t.phone.isNotBlank()) {
                         OutlinedButton(onClick = { dialNumber(context, t.phone) }) {
                             Icon(Icons.Filled.Call, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Call")
+                            Text(tr("Call"))
                         }
                     }
                 }
             }
 
             SectionCard {
-                Text("Facilities", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Facilities"), style = MaterialTheme.typography.titleMedium)
                 Facility.entries.forEach { f ->
                     val has = f in t.facilities
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.alpha(if (has) 1f else 0.4f)) {
@@ -123,33 +152,56 @@ fun TirthDetailScreen(tirthId: String, onBack: () -> Unit, onSuggest: () -> Unit
                         Text(if (has) "Available" else "Not listed", style = MaterialTheme.typography.labelMedium, color = Muted)
                     }
                 }
+                val verifiedOn = t.lastVerified
                 Text(
-                    "Facility details are community-maintained. Please confirm with the Tirth office.",
-                    style = MaterialTheme.typography.bodySmall, color = Muted,
+                    if (verifiedOn != null) "✓ Details verified by a community admin on ${java.text.DateFormat.getDateInstance().format(java.util.Date(verifiedOn))}."
+                    else "Not yet verified by the community. Please confirm with the Tirth office before travelling.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (verifiedOn != null) VerifiedGreen else Muted,
                 )
             }
 
             SectionCard {
-                Text("Stay & Bhojan booking", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Stay & Bhojan booking"), style = MaterialTheme.typography.titleMedium)
                 if (t.phone.isNotBlank()) {
                     Text("Office: ${t.phone}", style = MaterialTheme.typography.bodyMedium)
                 } else {
                     Text(
-                        "Office contact not added yet. You can still prepare a request and share it, or suggest the contact number.",
+                        tr("Office contact not added yet. You can still prepare a request and share it, or suggest the contact number."),
                         style = MaterialTheme.typography.bodySmall, color = Muted,
                     )
                 }
                 Button(onClick = { showBooking = true }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.EventAvailable, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Request accommodation")
+                    Text(tr("Request accommodation"))
+                }
+                val mine = data.bookings.filter { it.tirthId == tirthId }.sortedByDescending { it.createdAt }
+                if (mine.isNotEmpty()) {
+                    Text(tr("Your requests"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+                    mine.forEach { b ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("${b.dates} · ${b.people} yatri${if (b.people == 1) "" else "s"}", style = MaterialTheme.typography.bodyMedium)
+                                Text(b.status.label, style = MaterialTheme.typography.labelMedium, color = if (b.status == BookingStatus.CONFIRMED) VerifiedGreen else Muted)
+                            }
+                            if (b.status == BookingStatus.SENT) {
+                                TextButton(onClick = { Repo.setBookingStatus(b.id, BookingStatus.CONFIRMED) }) { Text(tr("Confirmed")) }
+                                TextButton(onClick = { Repo.setBookingStatus(b.id, BookingStatus.CANCELLED) }) { Text(tr("Cancel")) }
+                            }
+                        }
+                    }
+                    Text(
+                        tr("Mark a request as Confirmed once the Tirth office replies."),
+                        style = MaterialTheme.typography.bodySmall, color = Muted,
+                    )
                 }
             }
 
             OutlinedButton(onClick = onSuggest, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.EditNote, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Suggest an update (contact / facilities)")
+                Text(tr("Suggest an update (contact / facilities)"))
             }
             if (pendingUpdates > 0) {
                 Text("$pendingUpdates suggested update(s) awaiting admin review", style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -186,37 +238,48 @@ private fun BookingDialog(t: Tirth, onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Request accommodation") },
+        title = { Text(tr("Request accommodation")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(name, { name = it }, label = { Text("Your name *") }, singleLine = true)
-                OutlinedTextField(dates, { dates = it }, label = { Text("Dates *") }, placeholder = { Text("e.g. 12–14 Jan") }, singleLine = true)
+                OutlinedTextField(name, { name = it }, label = { Text(tr("Your name *")) }, singleLine = true)
+                OutlinedTextField(dates, { dates = it }, label = { Text(tr("Dates *")) }, placeholder = { Text(tr("e.g. 12–14 Jan")) }, singleLine = true)
                 OutlinedTextField(
                     people, { v -> people = v.filter { it.isDigit() }.take(3) },
-                    label = { Text("Number of yatris") }, singleLine = true,
+                    label = { Text(tr("Number of yatris")) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
                 OutlinedTextField(
-                    phone, { phone = it }, label = { Text("Your phone (optional)") }, singleLine = true,
+                    phone, { phone = it }, label = { Text(tr("Your phone (optional)")) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.material3.Checkbox(checked = needBhojan, onCheckedChange = { needBhojan = it })
-                    Text("Need Bhojanshala")
+                    Text(tr("Need Bhojanshala"))
                 }
                 Text(
-                    "This sends your request to the Tirth office. Your booking is confirmed only when the office replies.",
+                    tr("This sends your request to the Tirth office. Your booking is confirmed only when the office replies."),
                     style = MaterialTheme.typography.bodySmall, color = Muted,
                 )
             }
         },
         confirmButton = {
-            TextButton(enabled = valid, onClick = {
-                Repo.recordBookingRequest()
-                if (t.phone.isNotBlank()) sendSms(context, t.phone, message) else shareText(context, message)
-                onDismiss()
-            }) { Text(if (t.phone.isNotBlank()) "Send SMS" else "Share request") }
+            Row {
+                if (t.phone.isNotBlank()) {
+                    TextButton(enabled = valid, onClick = {
+                        Repo.recordBookingRequest()
+                        Repo.addBooking(t.id, dates, people.toIntOrNull() ?: 1)
+                        openWhatsApp(context, t.phone, message)
+                        onDismiss()
+                    }) { Text(tr("WhatsApp")) }
+                }
+                TextButton(enabled = valid, onClick = {
+                    Repo.recordBookingRequest()
+                    Repo.addBooking(t.id, dates, people.toIntOrNull() ?: 1)
+                    if (t.phone.isNotBlank()) sendSms(context, t.phone, message) else shareText(context, message)
+                    onDismiss()
+                }) { Text(if (t.phone.isNotBlank()) "SMS" else "Share request") }
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
