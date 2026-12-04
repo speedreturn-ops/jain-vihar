@@ -1,0 +1,237 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
+package com.jainvihar.app.ui.screens
+
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.core.content.FileProvider
+import coil.compose.AsyncImage
+import com.jainvihar.app.data.Facility
+import com.jainvihar.app.data.NewTirth
+import com.jainvihar.app.data.Repo
+import com.jainvihar.app.ui.components.BottomSpace
+import com.jainvihar.app.ui.components.LocationPermissions
+import com.jainvihar.app.ui.components.ScreenScaffold
+import com.jainvihar.app.ui.components.SectionCard
+import com.jainvihar.app.ui.components.currentLocation
+import com.jainvihar.app.ui.components.hasLocationPermission
+import com.jainvihar.app.ui.theme.Muted
+import com.jainvihar.app.ui.tr
+import kotlinx.coroutines.launch
+import java.io.File
+import java.util.Locale
+import java.util.UUID
+
+/** Suggest a Tirth that is not yet in the directory. It appears after an admin verifies it. */
+@Composable
+fun AddTirthScreen(onBack: () -> Unit) {
+    val data by Repo.data.collectAsState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var name by rememberSaveable { mutableStateOf("") }
+    var city by rememberSaveable { mutableStateOf("") }
+    var state by rememberSaveable { mutableStateOf("") }
+    var sect by rememberSaveable { mutableStateOf("") }
+    var phone by rememberSaveable { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf("") }
+    var latText by rememberSaveable { mutableStateOf("") }
+    var lngText by rememberSaveable { mutableStateOf("") }
+    var reporter by rememberSaveable { mutableStateOf(data.userName) }
+    var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingCameraUri by rememberSaveable { mutableStateOf<String?>(null) }
+    val facilities = remember { mutableStateOf(setOf<Facility>()) }
+
+    fun useMyLocation() {
+        scope.launch {
+            val loc = currentLocation(context)
+            if (loc == null) {
+                Toast.makeText(context, "Couldn't get your location", Toast.LENGTH_SHORT).show()
+            } else {
+                latText = String.format(Locale.US, "%.5f", loc.latitude)
+                lngText = String.format(Locale.US, "%.5f", loc.longitude)
+            }
+        }
+    }
+
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
+        if (res.values.any { it }) useMyLocation()
+    }
+
+    fun storePhoto(uri: Uri) {
+        scope.launch {
+            val saved = Repo.savePhoto(context, uri)
+            if (saved == null) Toast.makeText(context, "Couldn't save photo", Toast.LENGTH_SHORT).show() else photoPath = saved
+        }
+    }
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) storePhoto(uri)
+    }
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val u = pendingCameraUri
+        if (ok && u != null) storePhoto(Uri.parse(u))
+    }
+    fun launchCamera() {
+        try {
+            val dir = File(context.cacheDir, "camera").apply { mkdirs() }
+            val file = File(dir, "capture_${System.currentTimeMillis()}.jpg")
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            pendingCameraUri = uri.toString()
+            cameraLauncher.launch(uri)
+        } catch (e: Exception) {
+            Toast.makeText(context, "Camera not available", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun submit() {
+        val la = latText.trim().toDoubleOrNull()
+        val ln = lngText.trim().toDoubleOrNull()
+        val error = when {
+            name.isBlank() -> "Enter the Tirth name"
+            city.isBlank() || state.isBlank() -> "Enter the city and state"
+            la == null || ln == null || la !in -90.0..90.0 || ln !in -180.0..180.0 -> "Add the location (use my location, or type latitude and longitude)"
+            reporter.isBlank() -> "Enter your name"
+            else -> null
+        }
+        if (error != null || la == null || ln == null) {
+            Toast.makeText(context, tr(error ?: ""), Toast.LENGTH_SHORT).show()
+            return
+        }
+        Repo.setUserName(reporter)
+        Repo.submitNewTirth(
+            NewTirth(
+                id = UUID.randomUUID().toString().take(12), name = name.trim(), city = city.trim(), state = state.trim(),
+                lat = la, lng = ln, sect = sect.trim(), description = description.trim(),
+                facilities = facilities.value.toList(), phone = phone.trim(), photoPath = photoPath,
+                reporter = reporter.trim(), submittedAt = System.currentTimeMillis(),
+            ),
+        )
+        Toast.makeText(context, tr("Thank you! Sent for verification."), Toast.LENGTH_LONG).show()
+        onBack()
+    }
+
+    ScreenScaffold(title = tr("Add a new Tirth"), subtitle = tr("Goes live after an admin verifies it"), onBack = onBack) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SectionCard {
+                OutlinedTextField(name, { name = it }, label = { Text(tr("Tirth name *")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(city, { city = it }, label = { Text(tr("City / village *")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(state, { state = it }, label = { Text(tr("State *")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(sect, { sect = it }, label = { Text(tr("Sampraday (optional)")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(
+                    phone, { phone = it }, label = { Text(tr("Office contact")) }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                )
+                OutlinedTextField(description, { description = it }, label = { Text(tr("Details (optional)")) }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+            }
+
+            SectionCard {
+                Text(tr("Location"), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    tr("Stand at the Tirth and tap the button, or type the latitude and longitude."),
+                    style = MaterialTheme.typography.bodySmall, color = Muted,
+                )
+                OutlinedButton(onClick = {
+                    if (hasLocationPermission(context)) useMyLocation() else permLauncher.launch(LocationPermissions)
+                }) {
+                    Icon(Icons.Filled.MyLocation, null, Modifier.size(18.dp))
+                    Text(tr("Use my location"), modifier = Modifier.padding(start = 8.dp))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        latText, { latText = it }, label = { Text(tr("Latitude")) }, modifier = Modifier.weight(1f), singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                    OutlinedTextField(
+                        lngText, { lngText = it }, label = { Text(tr("Longitude")) }, modifier = Modifier.weight(1f), singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                }
+            }
+
+            SectionCard {
+                Text(tr("Facilities"), style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Facility.values().forEach { f ->
+                        val on = f in facilities.value
+                        FilterChip(
+                            selected = on,
+                            onClick = { facilities.value = if (on) facilities.value - f else facilities.value + f },
+                            label = { Text(tr(f.label)) },
+                        )
+                    }
+                }
+            }
+
+            SectionCard {
+                Text(tr("Photo"), style = MaterialTheme.typography.titleMedium)
+                val p = photoPath
+                if (p != null) {
+                    AsyncImage(
+                        model = File(p), contentDescription = "Tirth photo", contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(12.dp)),
+                    )
+                    OutlinedButton(onClick = { photoPath = null }) { Text(tr("Remove photo")) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { launchCamera() }) {
+                        Icon(Icons.Filled.AddAPhoto, null, Modifier.size(18.dp))
+                        Text(tr("Camera"), modifier = Modifier.padding(start = 8.dp))
+                    }
+                    OutlinedButton(onClick = { galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                        Icon(Icons.Filled.PhotoLibrary, null, Modifier.size(18.dp))
+                        Text(tr("Gallery"), modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+
+            OutlinedTextField(reporter, { reporter = it }, label = { Text(tr("Your name *")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Button(onClick = { submit() }, modifier = Modifier.fillMaxWidth()) { Text(tr("Submit for verification")) }
+            BottomSpace()
+        }
+    }
+}

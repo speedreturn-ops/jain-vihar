@@ -110,6 +110,13 @@ fun TirthDetailScreen(tirthId: String, onBack: () -> Unit, onSuggest: () -> Unit
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            t.photoPath?.let { path ->
+                coil.compose.AsyncImage(
+                    model = java.io.File(path), contentDescription = t.name,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(18.dp)),
+                )
+            }
             Box(Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(18.dp))) {
                 OsmMap(
                     modifier = Modifier.fillMaxSize(),

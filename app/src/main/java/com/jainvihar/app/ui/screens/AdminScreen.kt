@@ -35,7 +35,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.jainvihar.app.data.Repo
+import com.jainvihar.app.data.NewTirth
 import com.jainvihar.app.data.PrivacyRequest
+import com.jainvihar.app.data.pendingNewTirths
 import com.jainvihar.app.data.SevaRequest
 import com.jainvihar.app.data.Sighting
 import com.jainvihar.app.data.Status
@@ -73,6 +75,7 @@ fun AdminScreen(onBack: () -> Unit) {
     val pending = data.pendingSightings()
     val pendingUpdates = data.pendingTirthUpdates()
     val pendingSeva = data.pendingSeva()
+    val newTirths = data.pendingNewTirths()
     val privacy = data.openPrivacyRequests()
 
     // Success metrics from the PRD
@@ -83,7 +86,7 @@ fun AdminScreen(onBack: () -> Unit) {
     val contributors = (data.sightings.map { it.reporter } + data.tirthUpdates.map { it.reporter })
         .map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotBlank() }.distinct().size
 
-    ScreenScaffold(title = tr("Verification queue"), subtitle = "${pending.size + pendingUpdates.size + pendingSeva.size + privacy.size} pending", onBack = onBack) { padding ->
+    ScreenScaffold(title = tr("Verification queue"), subtitle = "${pending.size + pendingUpdates.size + pendingSeva.size + privacy.size + newTirths.size} pending", onBack = onBack) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
@@ -117,6 +120,12 @@ fun AdminScreen(onBack: () -> Unit) {
                 item { Text(tr("No Tirth updates waiting."), color = Muted) }
             }
             items(pendingUpdates, key = { it.id }) { u -> TirthUpdateCard(u) }
+
+            item { Text(tr("New Tirths"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
+            if (newTirths.isEmpty()) {
+                item { Text(tr("No new Tirths waiting."), color = Muted) }
+            }
+            items(newTirths, key = { it.id }) { n -> NewTirthReviewCard(n) }
 
             item { Text(tr("Seva requests"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
             if (pendingSeva.isEmpty()) {
@@ -211,6 +220,27 @@ private fun TirthUpdateCard(u: TirthUpdate) {
         ReviewButtons(
             onReject = { Repo.reviewTirthUpdate(u.id, approve = false) },
             onApprove = { Repo.reviewTirthUpdate(u.id, approve = true) },
+        )
+    }
+}
+
+@Composable
+private fun NewTirthReviewCard(n: NewTirth) {
+    SectionCard {
+        Text(n.name, style = MaterialTheme.typography.titleMedium)
+        Text("${n.city}, ${n.state}${if (n.sect.isNotBlank()) " · ${n.sect}" else ""}", style = MaterialTheme.typography.bodyLarge)
+        Text("${String.format(Locale.US, "%.5f", n.lat)}, ${String.format(Locale.US, "%.5f", n.lng)}", style = MaterialTheme.typography.bodySmall, color = Muted)
+        if (n.phone.isNotBlank()) Text(n.phone, style = MaterialTheme.typography.bodyMedium)
+        if (n.facilities.isNotEmpty()) Text(n.facilities.joinToString { it.label }, style = MaterialTheme.typography.bodySmall)
+        if (n.description.isNotBlank()) Text(n.description, style = MaterialTheme.typography.bodyMedium)
+        n.photoPath?.let { p ->
+            AsyncImage(model = File(p), contentDescription = "Tirth photo", contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(12.dp)))
+        }
+        Text("${timeAgo(n.submittedAt)} · by ${n.reporter}", style = MaterialTheme.typography.bodySmall, color = Muted)
+        ReviewButtons(
+            onReject = { Repo.reviewNewTirth(n.id, approve = false) },
+            onApprove = { Repo.reviewNewTirth(n.id, approve = true) },
         )
     }
 }

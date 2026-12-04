@@ -61,6 +61,7 @@ object Routes {
     const val MAP = "map"
     const val MONKS = "monks"
     const val TIRTHS = "tirths"
+    const val ADD_TIRTH = "addtirth"
     const val PROFILE = "profile"
     const val ADMIN = "admin"
     const val SEVA = "seva"
@@ -150,6 +151,7 @@ private fun MainShell() {
                 TirthListScreen(
                     onOpenTirth = { nav.navigate(Routes.tirth(it)) },
                     onPlanYatra = { nav.navigate(Routes.YATRA) },
+                    onAddTirth = { nav.navigate(Routes.ADD_TIRTH) },
                 )
             }
             composable(Routes.SEVA) {
@@ -230,6 +232,7 @@ private fun MainShell() {
                     onSubmitted = { nav.popBackStack() },
                 )
             }
+            composable(Routes.ADD_TIRTH) { AddTirthScreen(onBack = { nav.popBackStack() }) }
             composable(
                 "suggest/{id}",
                 arguments = listOf(navArgument("id") { type = NavType.StringType }),

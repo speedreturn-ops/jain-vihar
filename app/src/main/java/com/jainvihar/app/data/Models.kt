@@ -96,6 +96,27 @@ data class Tirth(
     val phone: String = "",
     /** Set when an admin last verified details. Null = not yet verified by the community. */
     val lastVerified: Long? = null,
+    /** Photo of the Tirth (local file path). */
+    val photoPath: String? = null,
+)
+
+/** A new Tirth suggested by a user. It joins the directory once an admin approves it. */
+@Serializable
+data class NewTirth(
+    val id: String,
+    val name: String,
+    val city: String,
+    val state: String,
+    val lat: Double,
+    val lng: Double,
+    val sect: String = "",
+    val description: String = "",
+    val facilities: List<Facility> = emptyList(),
+    val phone: String = "",
+    val photoPath: String? = null,
+    val reporter: String,
+    val submittedAt: Long,
+    val status: Status = Status.PENDING,
 )
 
 /** A contributor's suggested correction to a Tirth's contact or facilities. */
@@ -168,6 +189,7 @@ data class AppData(
     val sightings: List<Sighting> = emptyList(),
     val tirths: List<Tirth> = emptyList(),
     val tirthUpdates: List<TirthUpdate> = emptyList(),
+    val newTirths: List<NewTirth> = emptyList(),
     val seva: List<SevaRequest> = emptyList(),
     val bookings: List<BookingRequest> = emptyList(),
     val privacyRequests: List<PrivacyRequest> = emptyList(),
@@ -229,6 +251,8 @@ fun AppData.verifiedPath(monkId: String): List<Sighting> =
 
 fun AppData.pendingSightings(): List<Sighting> =
     sightings.filter { it.status == Status.PENDING }.sortedByDescending { it.reportedAt }
+
+fun AppData.pendingNewTirths(): List<NewTirth> = newTirths.filter { it.status == Status.PENDING }
 
 fun AppData.pendingTirthUpdates(): List<TirthUpdate> =
     tirthUpdates.filter { it.status == Status.PENDING }.sortedByDescending { it.submittedAt }

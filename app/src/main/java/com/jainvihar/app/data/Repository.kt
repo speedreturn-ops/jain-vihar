@@ -224,6 +224,19 @@ object Repo {
         }
     }
 
+    fun submitNewTirth(n: NewTirth) = mutate { d -> d.copy(newTirths = d.newTirths + n) }
+
+    fun reviewNewTirth(id: String, approve: Boolean) = mutate { d ->
+        val n = d.newTirths.firstOrNull { it.id == id } ?: return@mutate d
+        val list = d.newTirths.map { if (it.id == id) it.copy(status = if (approve) Status.VERIFIED else Status.REJECTED) else it }
+        val tirths = if (approve) d.tirths + Tirth(
+            id = "t_" + n.id, name = n.name, city = n.city, state = n.state, lat = n.lat, lng = n.lng,
+            sect = n.sect, description = n.description, facilities = n.facilities, phone = n.phone,
+            lastVerified = System.currentTimeMillis(), photoPath = n.photoPath,
+        ) else d.tirths
+        d.copy(newTirths = list, tirths = tirths)
+    }
+
     // ---------- Trust: "I also saw this" / "this is not correct" ----------
 
     fun confirmSighting(sightingId: String, name: String) = mutate { d ->

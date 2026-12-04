@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.NearMe
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
@@ -65,7 +66,7 @@ import com.jainvihar.app.ui.theme.Saffron
 import kotlinx.coroutines.launch
 
 @Composable
-fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit) {
+fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAddTirth: () -> Unit) {
     val data by Repo.data.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -110,6 +111,7 @@ fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit) {
         subtitle = tr("Pilgrimage sites, lodging & bhojan"),
         topLevel = true,
         actions = {
+            IconButton(onClick = onAddTirth) { Icon(Icons.Filled.Add, "Add a new Tirth") }
             IconButton(onClick = onPlanYatra) { Icon(Icons.Filled.Route, "Plan yatra") }
         },
     ) { padding ->
