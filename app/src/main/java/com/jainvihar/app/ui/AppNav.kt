@@ -42,6 +42,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.jainvihar.app.ui.components.UpdatePrompt
 import com.jainvihar.app.update.UpdateManager
+import com.jainvihar.app.ui.screens.AddTirthScreen
 import com.jainvihar.app.ui.screens.AdminScreen
 import com.jainvihar.app.ui.screens.MapScreen
 import com.jainvihar.app.ui.screens.MonkDetailScreen
