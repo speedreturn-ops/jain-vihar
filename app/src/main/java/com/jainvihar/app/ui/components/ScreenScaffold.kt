@@ -47,6 +47,7 @@ fun ScreenScaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = floatingActionButton,
         topBar = {
+            Column {
             TopAppBar(
                 title = {
                     Column {
@@ -74,6 +75,8 @@ fun ScreenScaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                 ),
             )
+            FlagStripe()
+            }
         },
         content = content,
     )

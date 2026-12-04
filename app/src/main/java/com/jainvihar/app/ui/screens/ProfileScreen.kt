@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -30,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -39,6 +41,7 @@ import com.jainvihar.app.data.Status
 import com.jainvihar.app.data.pendingSightings
 import com.jainvihar.app.data.pendingTirthUpdates
 import com.jainvihar.app.ui.components.BottomSpace
+import com.jainvihar.app.ui.components.JainFlag
 import com.jainvihar.app.ui.components.ScreenScaffold
 import com.jainvihar.app.ui.components.SectionCard
 import com.jainvihar.app.ui.theme.Muted
@@ -55,11 +58,24 @@ fun ProfileScreen(onOpenAdmin: () -> Unit) {
     val myVerified = mine.count { it.status == Status.VERIFIED }
     val pendingCount = data.pendingSightings().size + data.pendingTirthUpdates().size
 
-    ScreenScaffold(title = "Profile", subtitle = "Jai Jinendra 🙏", topLevel = true) { padding ->
+    ScreenScaffold(title = "Profile", topLevel = true) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            SectionCard {
+                JainFlag(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)))
+                Text(
+                    if (data.userName.isBlank()) "Jai Jinendra 🙏" else "Jai Jinendra, ${data.userName} 🙏",
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Text(
+                    "The five colours of the Jain flag honour the Pancha Parameshthi: " +
+                        "white – Arihant, red – Siddha, yellow – Acharya, green – Upadhyay, blue – Sadhu.",
+                    style = MaterialTheme.typography.bodySmall, color = Muted,
+                )
+            }
+
             SectionCard {
                 Text("Your name", style = MaterialTheme.typography.titleMedium)
                 Text("Shown on the sightings and updates you contribute.", style = MaterialTheme.typography.bodySmall, color = Muted)

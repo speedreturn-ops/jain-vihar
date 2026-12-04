@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated: Jain flag artwork (redrawn as vector) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#E31B23" android:pathData="M0,0.000H108V21.600H0Z"/>
+    <path android:fillColor="#FFD200" android:pathData="M0,21.600H108V43.200H0Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M0,43.200H108V64.800H0Z"/>
+    <path android:fillColor="#1E9A3C" android:pathData="M0,64.800H108V86.400H0Z"/>
+    <path android:fillColor="#1B3CC4" android:pathData="M0,86.400H108V108.000H0Z"/>
+</vector>

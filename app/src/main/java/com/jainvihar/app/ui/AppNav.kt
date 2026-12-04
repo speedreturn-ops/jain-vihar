@@ -1,6 +1,12 @@
 package com.jainvihar.app.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -16,7 +22,12 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -33,6 +44,7 @@ import com.jainvihar.app.ui.screens.MonkDetailScreen
 import com.jainvihar.app.ui.screens.MonksScreen
 import com.jainvihar.app.ui.screens.ProfileScreen
 import com.jainvihar.app.ui.screens.ReportScreen
+import com.jainvihar.app.ui.screens.SplashScreen
 import com.jainvihar.app.ui.screens.SuggestUpdateScreen
 import com.jainvihar.app.ui.screens.TirthDetailScreen
 import com.jainvihar.app.ui.screens.TirthListScreen
@@ -60,6 +72,21 @@ private val tabs = listOf(
 
 @Composable
 fun AppNav() {
+    var showSplash by rememberSaveable { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(2200)
+        showSplash = false
+    }
+    Box(Modifier.fillMaxSize()) {
+        MainShell()
+        AnimatedVisibility(visible = showSplash, enter = EnterTransition.None, exit = fadeOut(tween(600))) {
+            SplashScreen(onDismiss = { showSplash = false })
+        }
+    }
+}
+
+@Composable
+private fun MainShell() {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
