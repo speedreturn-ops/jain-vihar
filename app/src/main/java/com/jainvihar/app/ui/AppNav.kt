@@ -1,0 +1,169 @@
+package com.jainvihar.app.ui
+
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.TempleHindu
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.jainvihar.app.ui.screens.AdminScreen
+import com.jainvihar.app.ui.screens.MapScreen
+import com.jainvihar.app.ui.screens.MonkDetailScreen
+import com.jainvihar.app.ui.screens.MonksScreen
+import com.jainvihar.app.ui.screens.ProfileScreen
+import com.jainvihar.app.ui.screens.ReportScreen
+import com.jainvihar.app.ui.screens.SuggestUpdateScreen
+import com.jainvihar.app.ui.screens.TirthDetailScreen
+import com.jainvihar.app.ui.screens.TirthListScreen
+
+object Routes {
+    const val MAP = "map"
+    const val MONKS = "monks"
+    const val TIRTHS = "tirths"
+    const val PROFILE = "profile"
+    const val ADMIN = "admin"
+    fun monk(id: String) = "monk/$id"
+    fun tirth(id: String) = "tirth/$id"
+    fun report(monkId: String? = null) = if (monkId == null) "report" else "report?monkId=$monkId"
+    fun suggest(tirthId: String) = "suggest/$tirthId"
+}
+
+private data class Tab(val route: String, val label: String, val icon: ImageVector)
+
+private val tabs = listOf(
+    Tab(Routes.MAP, "Vihar Map", Icons.Filled.Map),
+    Tab(Routes.MONKS, "Maharaj", Icons.AutoMirrored.Filled.DirectionsWalk),
+    Tab(Routes.TIRTHS, "Tirth", Icons.Filled.TempleHindu),
+    Tab(Routes.PROFILE, "Profile", Icons.Filled.Person),
+)
+
+@Composable
+fun AppNav() {
+    val nav = rememberNavController()
+    val backStack by nav.currentBackStackEntryAsState()
+    val route = backStack?.destination?.route
+    val showBar = tabs.any { it.route == route }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            if (showBar) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    tabs.forEach { tab ->
+                        NavigationBarItem(
+                            selected = route == tab.route,
+                            onClick = { nav.goToTab(tab.route) },
+                            icon = { Icon(tab.icon, contentDescription = tab.label) },
+                            label = { Text(tab.label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            ),
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = nav,
+            startDestination = Routes.MAP,
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+        ) {
+            composable(Routes.MAP) {
+                MapScreen(
+                    onOpenMonk = { nav.navigate(Routes.monk(it)) },
+                    onOpenTirth = { nav.navigate(Routes.tirth(it)) },
+                    onReport = { nav.navigate(Routes.report()) },
+                )
+            }
+            composable(Routes.MONKS) {
+                MonksScreen(
+                    onOpenMonk = { nav.navigate(Routes.monk(it)) },
+                    onReport = { nav.navigate(Routes.report()) },
+                )
+            }
+            composable(Routes.TIRTHS) {
+                TirthListScreen(onOpenTirth = { nav.navigate(Routes.tirth(it)) })
+            }
+            composable(Routes.PROFILE) {
+                ProfileScreen(onOpenAdmin = { nav.navigate(Routes.ADMIN) })
+            }
+            composable(Routes.ADMIN) {
+                AdminScreen(onBack = { nav.popBackStack() })
+            }
+            composable(
+                "monk/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) { entry ->
+                MonkDetailScreen(
+                    monkId = entry.arguments?.getString("id").orEmpty(),
+                    onBack = { nav.popBackStack() },
+                    onReport = { nav.navigate(Routes.report(it)) },
+                )
+            }
+            composable(
+                "tirth/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) { entry ->
+                val id = entry.arguments?.getString("id").orEmpty()
+                TirthDetailScreen(
+                    tirthId = id,
+                    onBack = { nav.popBackStack() },
+                    onSuggest = { nav.navigate(Routes.suggest(id)) },
+                )
+            }
+            composable(
+                "report?monkId={monkId}",
+                arguments = listOf(navArgument("monkId") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }),
+            ) { entry ->
+                ReportScreen(
+                    preselectedMonkId = entry.arguments?.getString("monkId"),
+                    onBack = { nav.popBackStack() },
+                    onSubmitted = { nav.popBackStack() },
+                )
+            }
+            composable(
+                "suggest/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) { entry ->
+                SuggestUpdateScreen(
+                    tirthId = entry.arguments?.getString("id").orEmpty(),
+                    onBack = { nav.popBackStack() },
+                )
+            }
+        }
+    }
+}
+
+private fun NavHostController.goToTab(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
