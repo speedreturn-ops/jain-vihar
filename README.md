@@ -11,7 +11,7 @@ Gold & Earth accents, Manrope font).
 | **Vihar Map** | OpenStreetMap with verified monk locations (saffron pins), pending reports (grey pins) and Tirths (gold pins). Tap a monk to see its walking path, latest place, "heading towards", and **Get directions**. "My location" button. |
 | **Maharaj list** | Search by name/samuday/sect, "Nearest to me" sorting, "Verified only" filter. |
 | **Monk detail** | Map with verified Vihar path, current location card, Vihar timeline with photos, directions, report button. |
-| **Report sighting** | Pick an existing Maharaj Saheb or add a new one (title, samuday, sampraday, thana), GPS pin or tap-to-pin on map, place, next stop, camera/gallery photo, notes. Goes to **Pending**. |
+| **Report sighting** | Pick an existing Maharaj Ji / Mata Ji or add a new one (title, samuday, sampraday, thana), GPS pin or tap-to-pin on map, place, next stop, camera/gallery photo, notes. Goes to **Pending**. |
 | **Verification** | Admin PIN unlocks the queue: approve/reject sightings and Tirth updates. Approved items become **Verified**. |
 | **Tirth directory** | Search by name/city/state, filter by state and facility (Bhojanshala, Dharmshala, Upashray, Medical, Library). Detail page with facility icons, directions, call, and an accommodation request (SMS / share). Contributors can suggest contact/facility updates. |
 | **Metrics** | Admin dashboard: accuracy rate, contributors, reports, directions clicks (Seva facilitation), booking requests. |

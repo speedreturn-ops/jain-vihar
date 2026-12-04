@@ -79,7 +79,7 @@ import java.io.File
 import java.util.Locale
 
 private const val NEW_MONK = "__new__"
-private val titles = listOf("Acharya", "Upadhyay", "Panyas", "Gani", "Muni", "Sadhvi", "Pravartini", "Aryika")
+private val titles = listOf("Maharaj Ji", "Mata Ji", "Acharya Shree", "Aryika Mata Ji")
 private val sects = listOf("Shwetambar", "Digambar", "Sthanakvasi", "Terapanthi")
 
 @Composable
@@ -94,7 +94,7 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
 
     // New monk fields
     var name by rememberSaveable { mutableStateOf("") }
-    var title by rememberSaveable { mutableStateOf("Muni") }
+    var title by rememberSaveable { mutableStateOf("Maharaj Ji") }
     var samuday by rememberSaveable { mutableStateOf("") }
     var sect by rememberSaveable { mutableStateOf("") }
     var thana by rememberSaveable { mutableStateOf("1") }
@@ -168,7 +168,7 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
         val ln = lng
         val isNew = monkId == NEW_MONK
         val error = when {
-            isNew && name.isBlank() -> "Enter the Maharaj Saheb's name or group"
+            isNew && name.isBlank() -> "Enter the name or group"
             la == null || ln == null -> "Pin the location on the map"
             place.isBlank() -> "Enter the village / place name"
             reporter.isBlank() -> "Enter your name"
@@ -203,20 +203,20 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
             // ---- Who ----
             SectionCard {
                 Text("Who did you see?", style = MaterialTheme.typography.titleMedium)
-                val selectedLabel = if (monkId == NEW_MONK) "+ New Maharaj Saheb / group"
+                val selectedLabel = if (monkId == NEW_MONK) "+ New Maharaj Ji / Mata Ji / group"
                 else monks.firstOrNull { it.id == monkId }?.displayName ?: "Select"
                 ExposedDropdownMenuBox(expanded = menuOpen, onExpandedChange = { menuOpen = it }) {
                     OutlinedTextField(
                         value = selectedLabel,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Maharaj Saheb / group") },
+                        label = { Text("Maharaj Ji / Mata Ji / group") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuOpen) },
                         modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
                     )
                     ExposedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
-                            text = { Text("+ New Maharaj Saheb / group") },
+                            text = { Text("+ New Maharaj Ji / Mata Ji / group") },
                             onClick = { monkId = NEW_MONK; menuOpen = false },
                         )
                         monks.forEach { m ->

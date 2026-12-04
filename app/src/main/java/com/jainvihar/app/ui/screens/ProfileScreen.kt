@@ -119,7 +119,7 @@ fun ProfileScreen(onOpenAdmin: () -> Unit) {
                         OutlinedButton(onClick = { Repo.disableAdmin() }) { Text("Exit admin") }
                     }
                     if (data.monks.any { it.isSample }) {
-                        TextButton(onClick = { confirmRemoveDemo = true }) { Text("Remove demo Maharaj data") }
+                        TextButton(onClick = { confirmRemoveDemo = true }) { Text("Remove demo Vihar data") }
                     }
                 } else {
                     Text(
@@ -134,7 +134,7 @@ fun ProfileScreen(onOpenAdmin: () -> Unit) {
                 Text("About", style = MaterialTheme.typography.titleMedium)
                 Text(
                     "Jain Vihar supports Vihara Seva and Tirth yatra planning with community-reported, admin-verified information. " +
-                        "Always confirm a Maharaj Saheb's location locally before travelling, and follow the guidance of the sangh.",
+                        "Always confirm a Maharaj Ji's or Mata Ji's location locally before travelling, and follow the guidance of the sangh.",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(
@@ -176,7 +176,7 @@ fun ProfileScreen(onOpenAdmin: () -> Unit) {
         AlertDialog(
             onDismissRequest = { confirmRemoveDemo = false },
             title = { Text("Remove demo data?") },
-            text = { Text("This deletes the three demo Maharaj groups and their sightings. The Tirth directory is kept. This can't be undone.") },
+            text = { Text("This deletes the three demo Vihar groups and their sightings. The Tirth directory is kept. This can't be undone.") },
             confirmButton = {
                 TextButton(onClick = { Repo.removeSampleData(); confirmRemoveDemo = false }) { Text("Remove") }
             },

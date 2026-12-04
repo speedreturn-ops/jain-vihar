@@ -17,7 +17,7 @@ import com.jainvihar.app.ui.components.formatKm
 import java.util.concurrent.TimeUnit
 
 /**
- * Looks at the newest VERIFIED sighting of every Maharaj Saheb and notifies the user
+ * Looks at the newest VERIFIED sighting of every Maharaj Ji / Mata Ji and notifies the user
  * when one is within the distance they chose. Demo entries never trigger alerts.
  */
 class NearbyAlertWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -53,7 +53,7 @@ class NearbyAlertWorker(context: Context, params: WorkerParameters) : CoroutineW
         }
         if (hits.size > 3) {
             AlertNotifier.notify(
-                applicationContext, 7001, "${hits.size - 3} more Maharaj Sahebs nearby",
+                applicationContext, 7001, "${hits.size - 3} more on Vihar nearby",
                 "Open the Vihar Map to see everyone within ${data.alertRadiusKm} km.",
             )
         }

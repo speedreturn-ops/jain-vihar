@@ -49,8 +49,26 @@ object Repo {
         } catch (e: Exception) {
             null
         }
-        _data.value = loaded ?: SeedData.create()
-        if (loaded == null) persist()
+        val start = loaded ?: SeedData.create()
+        val migrated = migrateTitles(start)
+        _data.value = migrated
+        if (loaded == null || migrated != start) persist()
+    }
+
+    /** Older versions saved titles like "Muni"; show the current wording instead. */
+    private fun migrateTitles(d: AppData): AppData {
+        val map = mapOf(
+            "Acharya" to "Acharya Shree",
+            "Upadhyay" to "Maharaj Ji", "Panyas" to "Maharaj Ji", "Gani" to "Maharaj Ji", "Muni" to "Maharaj Ji",
+            "Sadhvi" to "Mata Ji", "Pravartini" to "Mata Ji",
+            "Aryika" to "Aryika Mata Ji",
+        )
+        val monks = d.monks.map { m ->
+            val newTitle = map[m.title]
+            val newName = if (m.name == "Demo Sadhvi Group C") "Demo Group C" else m.name
+            if (newTitle != null || newName != m.name) m.copy(title = newTitle ?: m.title, name = newName) else m
+        }
+        return if (monks == d.monks) d else d.copy(monks = monks)
     }
 
     private fun newId() = UUID.randomUUID().toString().take(12)

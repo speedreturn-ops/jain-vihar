@@ -15,7 +15,7 @@ enum class Facility(val label: String) {
     LIBRARY("Library"),
 }
 
-/** A Maharaj Saheb / Sadhvi ji, or the group (sangh) travelling together. */
+/** A Maharaj Ji / Mata Ji / Acharya Shree / Aryika Mata Ji, or the group (sangh) travelling together. */
 @Serializable
 data class Monk(
     val id: String,
@@ -92,7 +92,7 @@ data class AppData(
     val stats: Stats = Stats(),
     val userName: String = "",
     val isAdmin: Boolean = false,
-    /** Notify when a verified Maharaj Saheb sighting is within [alertRadiusKm] of the user. */
+    /** Notify when a verified sighting is within [alertRadiusKm] of the user. */
     val alertsEnabled: Boolean = false,
     val alertRadiusKm: Int = 25,
     /** Sighting ids already notified, so each sighting alerts only once. */

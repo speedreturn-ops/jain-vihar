@@ -41,7 +41,7 @@ import com.jainvihar.app.ui.components.hasLocationPermission
 import com.jainvihar.app.ui.theme.Muted
 import kotlin.math.roundToInt
 
-/** Profile card: turn on "Maharaj nearby" notifications and choose the distance. */
+/** Profile card: turn on "nearby" notifications and choose the distance. */
 @Composable
 fun AlertsCard() {
     val data by Repo.data.collectAsState()
@@ -85,7 +85,7 @@ fun AlertsCard() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.NotificationsActive, null, tint = MaterialTheme.colorScheme.tertiary)
             Spacer(Modifier.width(8.dp))
-            Text("Nearby Maharaj alerts", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text("Nearby Vihar alerts", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             Switch(
                 checked = data.alertsEnabled,
                 onCheckedChange = { on ->
@@ -104,7 +104,7 @@ fun AlertsCard() {
             )
         }
         Text(
-            "Get a notification when a verified Maharaj Saheb on Vihar comes within this distance of you.",
+            "Get a notification when a verified Maharaj Ji, Mata Ji, Acharya Shree or Aryika Mata Ji on Vihar comes within this distance of you.",
             style = MaterialTheme.typography.bodySmall, color = Muted,
         )
         Text("Alert distance: ${radius.roundToInt()} km", style = MaterialTheme.typography.titleSmall)
@@ -133,7 +133,7 @@ fun AlertsCard() {
             OutlinedButton(onClick = {
                 val ok = AlertNotifier.notify(
                     context, 9001, "🙏 Test alert",
-                    "Notifications are working. You'll be alerted when a Maharaj Saheb is within ${radius.roundToInt()} km.",
+                    "Notifications are working. You'll be alerted when a Maharaj Ji or Mata Ji is within ${radius.roundToInt()} km.",
                 )
                 if (!ok) Toast.makeText(context, "Notifications are blocked. Allow them in app settings.", Toast.LENGTH_LONG).show()
             }) { Text("Send test notification") }

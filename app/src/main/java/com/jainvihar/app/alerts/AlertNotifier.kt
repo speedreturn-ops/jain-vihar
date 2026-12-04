@@ -18,8 +18,8 @@ object AlertNotifier {
     fun createChannel(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = context.getSystemService(NotificationManager::class.java)
-        val ch = NotificationChannel(CHANNEL_ID, "Nearby Maharaj Sahebs", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Alerts when a Maharaj Saheb on Vihar is within your chosen distance"
+        val ch = NotificationChannel(CHANNEL_ID, "Nearby Maharaj Ji & Mata Ji", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Alerts when a Maharaj Ji or Mata Ji on Vihar is within your chosen distance"
         }
         nm.createNotificationChannel(ch)
     }

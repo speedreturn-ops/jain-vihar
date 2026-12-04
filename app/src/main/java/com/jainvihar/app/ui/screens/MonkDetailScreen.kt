@@ -124,7 +124,7 @@ fun MonkDetailScreen(monkId: String, onBack: () -> Unit, onReport: (String) -> U
                         )
                     }
                 }
-                Text("Thana: ${m.thana} ${if (m.thana == 1) "Maharaj Saheb" else "Maharaj Sahebs"}", style = MaterialTheme.typography.bodyMedium)
+                Text("Thana: ${m.thana}", style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (target != null) {
                         Button(onClick = {

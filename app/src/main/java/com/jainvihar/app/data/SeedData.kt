@@ -58,9 +58,9 @@ object SeedData {
         )
 
         // ---- Demo monk groups (labelled as demo) ----
-        val demoA = Monk("demo-a", "Demo Group A", "Acharya", "Demo samuday", "Shwetambar", 7, Status.VERIFIED, "Demo", true)
-        val demoB = Monk("demo-b", "Demo Group B", "Muni", "Demo samuday", "Digambar", 3, Status.VERIFIED, "Demo", true)
-        val demoC = Monk("demo-c", "Demo Sadhvi Group C", "Sadhvi", "Demo samuday", "Shwetambar", 5, Status.PENDING, "Demo", true)
+        val demoA = Monk("demo-a", "Demo Group A", "Acharya Shree", "Demo samuday", "Shwetambar", 7, Status.VERIFIED, "Demo", true)
+        val demoB = Monk("demo-b", "Demo Group B", "Maharaj Ji", "Demo samuday", "Digambar", 3, Status.VERIFIED, "Demo", true)
+        val demoC = Monk("demo-c", "Demo Group C", "Mata Ji", "Demo samuday", "Shwetambar", 5, Status.PENDING, "Demo", true)
 
         fun s(id: String, m: Monk, lat: Double, lng: Double, place: String, to: String, ago: Long, st: Status, who: String) =
             Sighting(id, m.id, lat, lng, place, to, "", null, who, now - ago, st, if (st == Status.VERIFIED) "Demo admin" else null, true)

@@ -116,7 +116,7 @@ fun MonksScreen(onOpenMonk: (String) -> Unit, onReport: () -> Unit) {
         }
 
     ScreenScaffold(
-        title = "Maharaj Sahebs on Vihar",
+        title = "Maharaj Ji & Mata Ji on Vihar",
         subtitle = "${rows.size} shown · tap for path & directions",
         topLevel = true,
         floatingActionButton = {
@@ -168,7 +168,7 @@ fun MonksScreen(onOpenMonk: (String) -> Unit, onReport: () -> Unit) {
                 }
             }
             if (rows.isEmpty()) {
-                item { EmptyState("No Maharaj Sahebs found", "Seen a Maharaj Saheb on Vihar? Tap Report to add a sighting.") }
+                item { EmptyState("No one found", "Seen a Maharaj Ji or Mata Ji on Vihar? Tap Report to add a sighting.") }
             }
             items(rows, key = { it.monk.id }) { r ->
                 MonkCard(r.monk, r.shown, r.isVerified, r.km) { onOpenMonk(r.monk.id) }

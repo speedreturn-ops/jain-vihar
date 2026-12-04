@@ -133,7 +133,7 @@ fun MapScreen(
 
     ScreenScaffold(
         title = "Vihar Map",
-        subtitle = "Live locations of Maharaj Sahebs on Vihar",
+        subtitle = "Live locations of Maharaj Ji & Mata Ji on Vihar",
         topLevel = true,
         floatingActionButton = {
             ExtendedFloatingActionButton(
