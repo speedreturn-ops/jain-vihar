@@ -92,6 +92,11 @@ data class AppData(
     val stats: Stats = Stats(),
     val userName: String = "",
     val isAdmin: Boolean = false,
+    /** Notify when a verified Maharaj Saheb sighting is within [alertRadiusKm] of the user. */
+    val alertsEnabled: Boolean = false,
+    val alertRadiusKm: Int = 25,
+    /** Sighting ids already notified, so each sighting alerts only once. */
+    val notifiedSightingIds: List<String> = emptyList(),
 )
 
 // ---------- Queries ----------

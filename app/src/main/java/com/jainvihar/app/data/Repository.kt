@@ -2,6 +2,7 @@ package com.jainvihar.app.data
 
 import android.content.Context
 import android.net.Uri
+import com.jainvihar.app.alerts.AlertScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -31,6 +32,7 @@ object Repo {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writeLock = Mutex()
 
+    private var appContext: Context? = null
     private lateinit var dataFile: File
     lateinit var photoDir: File
         private set
@@ -39,6 +41,7 @@ object Repo {
     val data: StateFlow<AppData> = _data.asStateFlow()
 
     fun init(context: Context) {
+        appContext = context.applicationContext
         dataFile = File(context.filesDir, "jainvihar_data.json")
         photoDir = File(context.filesDir, "photos").apply { mkdirs() }
         val loaded = try {
@@ -82,6 +85,15 @@ object Repo {
     }
 
     fun disableAdmin() = mutate { it.copy(isAdmin = false) }
+
+    // ---------- Nearby alerts ----------
+
+    fun setAlerts(enabled: Boolean, radiusKm: Int) =
+        mutate { it.copy(alertsEnabled = enabled, alertRadiusKm = radiusKm.coerceIn(1, 500)) }
+
+    fun markNotified(ids: List<String>) = mutate {
+        it.copy(notifiedSightingIds = (it.notifiedSightingIds + ids).distinct().takeLast(300))
+    }
 
     // ---------- Monk sightings ----------
 
@@ -157,6 +169,7 @@ object Repo {
             }
             d.copy(sightings = sightings, monks = monks)
         }
+        if (approve) appContext?.let { AlertScheduler.checkNow(it) }
     }
 
     // ---------- Tirth ----------

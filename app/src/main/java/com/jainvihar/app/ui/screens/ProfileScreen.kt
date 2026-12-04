@@ -44,6 +44,7 @@ import com.jainvihar.app.ui.components.BottomSpace
 import com.jainvihar.app.ui.components.JainFlag
 import com.jainvihar.app.ui.components.ScreenScaffold
 import com.jainvihar.app.ui.components.SectionCard
+import com.jainvihar.app.ui.components.UpdateCard
 import com.jainvihar.app.ui.theme.Muted
 
 @Composable
@@ -92,6 +93,10 @@ fun ProfileScreen(onOpenAdmin: () -> Unit) {
                     enabled = name.trim() != data.userName && name.isNotBlank(),
                 ) { Text("Save") }
             }
+
+            AlertsCard()
+
+            UpdateCard()
 
             SectionCard {
                 Text("Your Seva", style = MaterialTheme.typography.titleMedium)

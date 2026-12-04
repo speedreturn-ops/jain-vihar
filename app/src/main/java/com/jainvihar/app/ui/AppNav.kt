@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -38,6 +39,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.jainvihar.app.ui.components.UpdatePrompt
+import com.jainvihar.app.update.UpdateManager
 import com.jainvihar.app.ui.screens.AdminScreen
 import com.jainvihar.app.ui.screens.MapScreen
 import com.jainvihar.app.ui.screens.MonkDetailScreen
@@ -73,12 +76,15 @@ private val tabs = listOf(
 @Composable
 fun AppNav() {
     var showSplash by rememberSaveable { mutableStateOf(true) }
+    val context = LocalContext.current
     LaunchedEffect(Unit) {
+        UpdateManager.check(context, silent = true)
         delay(2200)
         showSplash = false
     }
     Box(Modifier.fillMaxSize()) {
         MainShell()
+        UpdatePrompt()
         AnimatedVisibility(visible = showSplash, enter = EnterTransition.None, exit = fadeOut(tween(600))) {
             SplashScreen(onDismiss = { showSplash = false })
         }

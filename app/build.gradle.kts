@@ -13,8 +13,10 @@ android {
         applicationId = "com.jainvihar.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        // CI passes the build number so every build is newer than the last and
+        // can be installed over the previous one (this is what keeps user data).
+        versionCode = (project.findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 3
+        versionName = (project.findProperty("appVersionName") as String?) ?: "1.3"
     }
 
     // Fixed test key so new builds install as updates over old ones.
@@ -67,4 +69,6 @@ dependencies {
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     // Image loading for sighting photos
     implementation("io.coil-kt:coil-compose:2.7.0")
+    // Background checks for nearby Maharaj alerts
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 }

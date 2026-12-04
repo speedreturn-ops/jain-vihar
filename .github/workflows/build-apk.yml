@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      RUN_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
 
@@ -25,10 +27,19 @@ jobs:
       - name: Build debug APK
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug --stacktrace -PappVersionCode=$RUN_NUMBER -PappVersionName=1.$RUN_NUMBER
 
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk JainVihar.apk
+
+      - name: Write version.json (read by the in-app updater)
+        run: |
+          jq -n --argjson vc "$RUN_NUMBER" \
+                --arg vn "1.$RUN_NUMBER" \
+                --arg url "https://github.com/${{ github.repository }}/releases/download/latest/JainVihar.apk" \
+                --arg notes "$(git log -1 --pretty=%s)" \
+                '{versionCode:$vc, versionName:$vn, apkUrl:$url, notes:$notes}' > version.json
+          cat version.json
 
       - name: Upload APK (Actions artifact)
         uses: actions/upload-artifact@v4
@@ -43,4 +54,6 @@ jobs:
           name: Jain Vihar – latest build
           body: Install JainVihar.apk on your Android phone (allow "Install unknown apps" when asked).
           prerelease: true
-          files: JainVihar.apk
+          files: |
+            JainVihar.apk
+            version.json
