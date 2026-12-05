@@ -51,7 +51,7 @@ fun ScreenScaffold(
             TopAppBar(
                 title = {
                     Column {
-                        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (subtitle != null) {
                             Text(
                                 subtitle,
@@ -72,7 +72,8 @@ fun ScreenScaffold(
                 },
                 actions = actions,
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = androidx.compose.ui.graphics.Color(0xFFFFF1E0),
+                    titleContentColor = MaterialTheme.colorScheme.onBackground,
                 ),
             )
             FlagStripe()
