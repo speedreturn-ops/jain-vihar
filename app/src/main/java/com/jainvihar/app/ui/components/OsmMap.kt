@@ -135,11 +135,7 @@ fun OsmMap(
                 val marker = Marker(mv)
                 marker.position = GeoPoint(p.lat, p.lng)
                 icons[p.kind]?.let { marker.icon = it }
-                if (p.kind == PinKind.ME) {
-                    marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                } else {
-                    marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                }
+                marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                 val cb = p.onClick
                 marker.setOnMarkerClickListener { _, _ ->
                     cb?.invoke()

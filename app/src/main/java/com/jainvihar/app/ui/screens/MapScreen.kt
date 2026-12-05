@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -53,6 +57,7 @@ import com.jainvihar.app.data.latestAny
 import com.jainvihar.app.data.liveFor
 import com.jainvihar.app.data.latestVerified
 import com.jainvihar.app.data.monk
+import com.jainvihar.app.data.sanghPoint
 import com.jainvihar.app.data.tirth
 import com.jainvihar.app.data.verifiedPath
 import com.jainvihar.app.data.visibleMonks
@@ -136,79 +141,154 @@ fun MapScreen(
         data.verifiedPath(sel.id).map { GeoPoint(it.lat, it.lng) }
     } ?: emptyList()
 
-    ScreenScaffold(
-        title = tr("Vihar Map"),
-        subtitle = tr("Live locations of Maharaj Ji & Mata Ji on Vihar"),
-        topLevel = true,
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onReport,
-                icon = { Icon(Icons.Filled.AddLocationAlt, null) },
-                text = { Text(tr("Report sighting")) },
-                containerColor = MaterialTheme.colorScheme.primary,
-            )
-        },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            OsmMap(
-                modifier = Modifier.fillMaxSize(),
-                pins = pins,
-                path = selectedPath,
-                focus = focus,
-                focusZoom = focusZoom,
-                onTap = { selection = null },
-            )
+    var liveOnly by rememberSaveable { mutableStateOf(false) }
+    val groups = data.visibleMonks()
+        .mapNotNull { m -> data.sanghPoint(m)?.let { m to it } }
+        .filter { !liveOnly || it.second.live }
+        .sortedWith(compareByDescending<Pair<com.jainvihar.app.data.Monk, com.jainvihar.app.data.SanghPoint>> { it.second.live }.thenByDescending { it.second.whenMs })
+    val liveCount = data.visibleMonks().count { data.liveFor(it.id) != null }
 
-            // Filter chips
-            Row(
-                Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Box(Modifier.fillMaxSize()) {
+        OsmMap(
+            modifier = Modifier.fillMaxSize(),
+            pins = pins,
+            path = selectedPath,
+            focus = focus,
+            focusZoom = focusZoom,
+            onTap = { selection = null },
+        )
+
+        Column(Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
             ) {
-                FilterChip(
-                    selected = showPending,
-                    onClick = { showPending = !showPending },
-                    label = { Text(tr("Pending reports")) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    ),
-                )
-                FilterChip(
-                    selected = showTirths,
-                    onClick = { showTirths = !showTirths },
-                    label = { Text(tr("Tirths")) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    ),
-                )
+                Column {
+                    Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        com.jainvihar.app.ui.components.JainFlag(Modifier.width(44.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(tr("Jain Vihar"), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "${groups.size} " + tr("groups on Vihar") + if (liveCount > 0) " · $liveCount " + tr("live") else "",
+                                style = MaterialTheme.typography.bodySmall, color = Muted,
+                            )
+                        }
+                    }
+                    com.jainvihar.app.ui.components.OfflineBanner()
+                }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val chipColors = FilterChipDefaults.filterChipColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                )
+                FilterChip(selected = liveOnly, onClick = { liveOnly = !liveOnly }, label = { Text(tr("Live")) }, colors = chipColors)
+                FilterChip(selected = showPending, onClick = { showPending = !showPending }, label = { Text(tr("Pending reports")) }, colors = chipColors)
+                FilterChip(selected = showTirths, onClick = { showTirths = !showTirths }, label = { Text(tr("Tirths")) }, colors = chipColors)
+            }
+        }
 
-            SmallFloatingActionButton(
-                onClick = {
-                    if (hasLocationPermission(context)) locateMe() else permLauncher.launch(LocationPermissions)
-                },
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 60.dp, end = 12.dp),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            ) { Icon(Icons.Filled.MyLocation, "My location") }
-
-            // Selection card
-            val sel = selection
+        val sel = selection
+        Column(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.Bottom) {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SmallFloatingActionButton(
+                        onClick = { if (hasLocationPermission(context)) locateMe() else permLauncher.launch(LocationPermissions) },
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ) { Icon(Icons.Filled.MyLocation, "My location") }
+                    ExtendedFloatingActionButton(
+                        onClick = onReport,
+                        icon = { Icon(Icons.Filled.AddLocationAlt, null) },
+                        text = { Text(tr("Report")) },
+                        containerColor = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
             if (sel != null) {
-                Box(Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 84.dp)) {
+                Box(Modifier.padding(horizontal = 12.dp)) {
                     when (sel) {
-                        is Selection.MonkSel -> MonkPreviewCard(
-                            monkId = sel.id,
-                            onClose = { selection = null },
-                            onOpen = { onOpenMonk(sel.id) },
-                        )
-                        is Selection.TirthSel -> TirthPreviewCard(
-                            tirthId = sel.id,
-                            onClose = { selection = null },
-                            onOpen = { onOpenTirth(sel.id) },
-                        )
+                        is Selection.MonkSel -> MonkPreviewCard(monkId = sel.id, onClose = { selection = null }, onOpen = { onOpenMonk(sel.id) })
+                        is Selection.TirthSel -> TirthPreviewCard(tirthId = sel.id, onClose = { selection = null }, onOpen = { onOpenTirth(sel.id) })
                     }
                 }
+            } else if (groups.isEmpty()) {
+                Card(
+                    modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                ) {
+                    Text(
+                        tr("Seen a Maharaj Ji or Mata Ji on Vihar? Tap Report to add a sighting."),
+                        style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(16.dp),
+                    )
+                }
+            } else {
+                Text(tr("On Vihar now"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 16.dp))
+                androidx.compose.foundation.lazy.LazyRow(
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(groups.size) { i ->
+                        val (m, sp) = groups[i]
+                        VihariCard(m, sp, onFocus = {
+                            selection = Selection.MonkSel(m.id)
+                            focusZoom = 11.0
+                            focus = GeoPoint(sp.lat, sp.lng)
+                        })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VihariCard(m: com.jainvihar.app.data.Monk, sp: com.jainvihar.app.data.SanghPoint, onFocus: () -> Unit) {
+    val context = LocalContext.current
+    Card(
+        onClick = onFocus,
+        modifier = Modifier.width(240.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(9.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(if (sp.live) com.jainvihar.app.ui.theme.VerifiedGreen else MaterialTheme.colorScheme.primary),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    (if (sp.live) tr("Live") else tr("Verified")) + " · " + timeAgo(sp.whenMs),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (sp.live) com.jainvihar.app.ui.theme.VerifiedGreen else Muted,
+                )
+            }
+            Text(m.displayName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(
+                if (sp.live) tr("Sharing live location") else (sp.place.ifBlank { tr("Location reported") } + if (sp.headingTo.isNotBlank()) " → ${sp.headingTo}" else ""),
+                style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            Button(
+                onClick = {
+                    Repo.recordMonkDirections()
+                    openDirections(context, sp.lat, sp.lng, m.displayName)
+                },
+                modifier = Modifier.padding(top = 4.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+            ) {
+                Icon(Icons.Filled.Directions, null, Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(tr("Directions"))
             }
         }
     }
