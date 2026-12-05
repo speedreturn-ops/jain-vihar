@@ -76,6 +76,7 @@ fun ScreenScaffold(
                 ),
             )
             FlagStripe()
+            OfflineBanner()
             }
         },
         content = content,

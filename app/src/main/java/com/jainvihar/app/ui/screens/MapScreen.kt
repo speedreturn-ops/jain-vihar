@@ -2,6 +2,7 @@
 
 package com.jainvihar.app.ui.screens
 
+import com.jainvihar.app.ui.tr
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -132,14 +133,14 @@ fun MapScreen(
     } ?: emptyList()
 
     ScreenScaffold(
-        title = "Vihar Map",
-        subtitle = "Live locations of Maharaj Ji & Mata Ji on Vihar",
+        title = tr("Vihar Map"),
+        subtitle = tr("Live locations of Maharaj Ji & Mata Ji on Vihar"),
         topLevel = true,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onReport,
                 icon = { Icon(Icons.Filled.AddLocationAlt, null) },
-                text = { Text("Report sighting") },
+                text = { Text(tr("Report sighting")) },
                 containerColor = MaterialTheme.colorScheme.primary,
             )
         },
@@ -162,7 +163,7 @@ fun MapScreen(
                 FilterChip(
                     selected = showPending,
                     onClick = { showPending = !showPending },
-                    label = { Text("Pending reports") },
+                    label = { Text(tr("Pending reports")) },
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                         selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -171,7 +172,7 @@ fun MapScreen(
                 FilterChip(
                     selected = showTirths,
                     onClick = { showTirths = !showTirths },
-                    label = { Text("Tirths") },
+                    label = { Text(tr("Tirths")) },
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                         selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -243,10 +244,10 @@ private fun MonkPreviewCard(monkId: String, onClose: () -> Unit, onOpen: () -> U
                 }) {
                     Icon(Icons.Filled.Directions, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Directions")
+                    Text(tr("Directions"))
                 }
             }
-            OutlinedButton(onClick = onOpen) { Text("Details") }
+            OutlinedButton(onClick = onOpen) { Text(tr("Details")) }
         }
     }
 }
@@ -266,9 +267,9 @@ private fun TirthPreviewCard(tirthId: String, onClose: () -> Unit, onOpen: () ->
             }) {
                 Icon(Icons.Filled.Directions, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Directions")
+                Text(tr("Directions"))
             }
-            OutlinedButton(onClick = onOpen) { Text("Details") }
+            OutlinedButton(onClick = onOpen) { Text(tr("Details")) }
         }
     }
 }

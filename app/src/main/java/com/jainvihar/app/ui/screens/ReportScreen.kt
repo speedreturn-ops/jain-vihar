@@ -2,6 +2,7 @@
 
 package com.jainvihar.app.ui.screens
 
+import com.jainvihar.app.ui.tr
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -44,6 +46,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +74,7 @@ import com.jainvihar.app.ui.components.PinKind
 import com.jainvihar.app.ui.components.ScreenScaffold
 import com.jainvihar.app.ui.components.SectionCard
 import com.jainvihar.app.ui.components.currentLocation
+import com.jainvihar.app.ui.components.suggestPlace
 import com.jainvihar.app.ui.components.hasLocationPermission
 import com.jainvihar.app.ui.theme.Muted
 import kotlinx.coroutines.launch
@@ -110,10 +114,22 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
     var locating by remember { mutableStateOf(false) }
     var focus by remember { mutableStateOf<GeoPoint?>(null) }
     var pendingCameraUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var agreed by rememberSaveable { mutableStateOf(false) }
+    var lastSuggested by rememberSaveable { mutableStateOf("") }
 
     // Start the map near the monk's last known position, if any.
     val startPoint = remember {
         preselectedMonkId?.let { data.latestAny(it) }?.let { GeoPoint(it.lat, it.lng) }
+    }
+
+    fun suggestFor(la: Double, ln: Double) {
+        scope.launch {
+            val guess = suggestPlace(context, la, ln) ?: return@launch
+            if (place.isBlank() || place == lastSuggested) {
+                place = guess
+                lastSuggested = guess
+            }
+        }
     }
 
     fun useMyLocation() {
@@ -126,8 +142,14 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
             } else {
                 lat = loc.latitude; lng = loc.longitude
                 focus = GeoPoint(loc.latitude, loc.longitude)
+                suggestFor(loc.latitude, loc.longitude)
             }
         }
+    }
+
+    // Quick report: if location permission is already granted, pin the user's position straight away.
+    LaunchedEffect(Unit) {
+        if (lat == null && hasLocationPermission(context)) useMyLocation()
     }
 
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
@@ -172,6 +194,7 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
             la == null || ln == null -> "Pin the location on the map"
             place.isBlank() -> "Enter the village / place name"
             reporter.isBlank() -> "Enter your name"
+            !agreed -> "Please tick the confirmation box"
             else -> null
         }
         if (error != null || la == null || ln == null) {
@@ -190,7 +213,7 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
         onSubmitted()
     }
 
-    ScreenScaffold(title = "Report a sighting", subtitle = "Help others offer Vandana & Seva", onBack = onBack) { padding ->
+    ScreenScaffold(title = tr("Report a sighting"), subtitle = tr("Help others offer Vandana & Seva"), onBack = onBack) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
@@ -202,7 +225,7 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
         ) {
             // ---- Who ----
             SectionCard {
-                Text("Who did you see?", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Who did you see?"), style = MaterialTheme.typography.titleMedium)
                 val selectedLabel = if (monkId == NEW_MONK) "+ New Maharaj Ji / Mata Ji / group"
                 else monks.firstOrNull { it.id == monkId }?.displayName ?: "Select"
                 ExposedDropdownMenuBox(expanded = menuOpen, onExpandedChange = { menuOpen = it }) {
@@ -210,13 +233,13 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
                         value = selectedLabel,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Maharaj Ji / Mata Ji / group") },
+                        label = { Text(tr("Maharaj Ji / Mata Ji / group")) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuOpen) },
                         modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
                     )
                     ExposedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
-                            text = { Text("+ New Maharaj Ji / Mata Ji / group") },
+                            text = { Text(tr("+ New Maharaj Ji / Mata Ji / group")) },
                             onClick = { monkId = NEW_MONK; menuOpen = false },
                         )
                         monks.forEach { m ->
@@ -229,7 +252,7 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
                 }
 
                 if (monkId == NEW_MONK) {
-                    Text("Title", style = MaterialTheme.typography.labelLarge, color = Muted)
+                    Text(tr("Title"), style = MaterialTheme.typography.labelLarge, color = Muted)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         titles.forEach { t ->
                             FilterChip(selected = title == t, onClick = { title = t }, label = { Text(t) })
@@ -237,16 +260,16 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
                     }
                     OutlinedTextField(
                         value = name, onValueChange = { name = it },
-                        label = { Text("Name *") },
-                        placeholder = { Text("e.g. Shri Hemchandra Vijayji") },
+                        label = { Text(tr("Name *")) },
+                        placeholder = { Text(tr("e.g. Shri Hemchandra Vijayji")) },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
                     )
                     OutlinedTextField(
                         value = samuday, onValueChange = { samuday = it },
-                        label = { Text("Samuday / Gachchh (optional)") },
+                        label = { Text(tr("Samuday / Gachchh (optional)")) },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
                     )
-                    Text("Sampraday", style = MaterialTheme.typography.labelLarge, color = Muted)
+                    Text(tr("Sampraday"), style = MaterialTheme.typography.labelLarge, color = Muted)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         sects.forEach { s ->
                             FilterChip(selected = sect == s, onClick = { sect = if (sect == s) "" else s }, label = { Text(s) })
@@ -254,7 +277,7 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
                     }
                     OutlinedTextField(
                         value = thana, onValueChange = { v -> thana = v.filter { it.isDigit() }.take(3) },
-                        label = { Text("Thana (number in group)") },
+                        label = { Text(tr("Thana (number in group)")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
                     )
@@ -263,8 +286,8 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
 
             // ---- Where ----
             SectionCard {
-                Text("Where?", style = MaterialTheme.typography.titleMedium)
-                Text("Use your GPS location, or tap the map to drop the pin.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text(tr("Where?"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Use your GPS location, or tap the map to drop the pin."), style = MaterialTheme.typography.bodySmall, color = Muted)
                 val la = lat
                 val ln = lng
                 Box(Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(14.dp))) {
@@ -275,7 +298,7 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
                         initialZoom = if (startPoint != null) 10.0 else 4.5,
                         focus = focus,
                         focusZoom = 14.0,
-                        onTap = { p -> lat = p.latitude; lng = p.longitude },
+                        onTap = { p -> lat = p.latitude; lng = p.longitude; suggestFor(p.latitude, p.longitude) },
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -294,23 +317,23 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
                 }
                 OutlinedTextField(
                     value = place, onValueChange = { place = it },
-                    label = { Text("Village / place *") },
-                    placeholder = { Text("e.g. Bagodara, near highway temple") },
+                    label = { Text(tr("Village / place *")) },
+                    placeholder = { Text(tr("e.g. Bagodara, near highway temple")) },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
                 )
                 OutlinedTextField(
                     value = headingTo, onValueChange = { headingTo = it },
-                    label = { Text("Heading towards (optional)") },
-                    placeholder = { Text("Next stop, if known") },
+                    label = { Text(tr("Heading towards (optional)")) },
+                    placeholder = { Text(tr("Next stop, if known")) },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
                 )
             }
 
             // ---- Photo ----
             SectionCard {
-                Text("Photo verification", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Photo verification"), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "A photo helps admins verify the report faster. Please take photos respectfully and only where permitted.",
+                    tr("A photo helps admins verify the report faster. Please take photos respectfully and only where permitted."),
                     style = MaterialTheme.typography.bodySmall, color = Muted,
                 )
                 val p = photoPath
@@ -331,14 +354,14 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
                     OutlinedButton(onClick = { launchCamera() }) {
                         Icon(Icons.Filled.AddAPhoto, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Camera")
+                        Text(tr("Camera"))
                     }
                     OutlinedButton(onClick = {
                         galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }) {
                         Icon(Icons.Filled.PhotoLibrary, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Gallery")
+                        Text(tr("Gallery"))
                     }
                 }
             }
@@ -347,19 +370,28 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
             SectionCard {
                 OutlinedTextField(
                     value = note, onValueChange = { note = it },
-                    label = { Text("Notes (optional)") },
-                    placeholder = { Text("e.g. Seva needed: water, Vihar sevak for tomorrow") },
+                    label = { Text(tr("Notes (optional)")) },
+                    placeholder = { Text(tr("e.g. Seva needed: water, Vihar sevak for tomorrow")) },
                     modifier = Modifier.fillMaxWidth(), minLines = 2,
                 )
                 OutlinedTextField(
                     value = reporter, onValueChange = { reporter = it },
-                    label = { Text("Your name *") },
+                    label = { Text(tr("Your name *")) },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
                 )
             }
 
+            Row(verticalAlignment = Alignment.Top) {
+                Checkbox(checked = agreed, onCheckedChange = { agreed = it })
+                Text(
+                    tr("I confirm this report is accurate and respectful. I did not disturb the Maharaj Ji / Mata Ji, and I have permission for any photo attached."),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
+
             Button(onClick = { submit() }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                Text("Submit for verification")
+                Text(tr("Submit for verification"))
             }
             BottomSpace()
         }

@@ -1,5 +1,6 @@
 package com.jainvihar.app.ui.components
 
+import com.jainvihar.app.ui.tr
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -24,6 +25,10 @@ import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Hotel
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.LocalLibrary
+import androidx.compose.material.icons.filled.LocalParking
+import androidx.compose.material.icons.filled.RiceBowl
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material.icons.filled.Accessible
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Verified
@@ -58,9 +63,9 @@ fun StatusChip(status: Status, modifier: Modifier = Modifier) {
     val fg: Color
     val icon: ImageVector
     when (status) {
-        Status.VERIFIED -> { label = "Verified"; bg = VerifiedSoft; fg = VerifiedGreen; icon = Icons.Filled.Verified }
-        Status.PENDING -> { label = "Pending"; bg = PendingSoft; fg = PendingGrey; icon = Icons.Filled.HourglassTop }
-        Status.REJECTED -> { label = "Rejected"; bg = Color(0xFFF6DED8); fg = RejectRed; icon = Icons.Filled.Block }
+        Status.VERIFIED -> { label = tr("Verified"); bg = VerifiedSoft; fg = VerifiedGreen; icon = Icons.Filled.Verified }
+        Status.PENDING -> { label = tr("Pending"); bg = PendingSoft; fg = PendingGrey; icon = Icons.Filled.HourglassTop }
+        Status.REJECTED -> { label = tr("Rejected"); bg = Color(0xFFF6DED8); fg = RejectRed; icon = Icons.Filled.Block }
     }
     Row(
         modifier
@@ -81,6 +86,10 @@ fun facilityIcon(f: Facility): ImageVector = when (f) {
     Facility.UPASHRAY -> Icons.Filled.SelfImprovement
     Facility.MEDICAL -> Icons.Filled.LocalHospital
     Facility.LIBRARY -> Icons.Filled.LocalLibrary
+    Facility.AYAMBIL -> Icons.Filled.RiceBowl
+    Facility.PARKING -> Icons.Filled.LocalParking
+    Facility.WATER -> Icons.Filled.WaterDrop
+    Facility.ACCESSIBLE -> Icons.Filled.Accessible
 }
 
 @Composable

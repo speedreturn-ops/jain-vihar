@@ -9,6 +9,8 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.jainvihar.app.data.Repo
+import com.jainvihar.app.data.Status
+import com.jainvihar.app.data.monk
 import com.jainvihar.app.data.distanceKm
 import com.jainvihar.app.data.latestVerified
 import com.jainvihar.app.data.visibleMonks
@@ -23,42 +25,73 @@ import java.util.concurrent.TimeUnit
 class NearbyAlertWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        // Give shared data a few seconds to arrive when the app was started just for this check.
+        kotlinx.coroutines.withTimeoutOrNull(10_000) { com.jainvihar.app.data.Cloud.firstSync.await() }
         val data = Repo.data.value
-        if (!data.alertsEnabled) return Result.success()
+        val ctx = applicationContext
+        val handled = mutableListOf<String>()
+        fun isNew(id: String) = id !in data.notifiedSightingIds && id !in handled
 
-        val me = currentLocation(applicationContext) ?: return Result.success()
-        val radius = data.alertRadiusKm.toDouble()
+        // 1) Followed Maharaj Ji / Mata Ji: any NEW verified location, wherever they are.
+        data.followedMonkIds.forEach { id ->
+            val m = data.monk(id) ?: return@forEach
+            if (m.isSample) return@forEach
+            val s = data.latestVerified(id) ?: return@forEach
+            if (!isNew(s.id)) return@forEach
+            val text = "Now at ${s.place.ifBlank { "a new location" }}" +
+                (if (s.headingTo.isNotBlank()) ", heading to ${s.headingTo}" else "") + "."
+            if (AlertNotifier.notify(ctx, s.id.hashCode(), "🙏 ${m.displayName}", text)) handled += s.id
+        }
 
-        val hits = data.visibleMonks()
-            .filter { !it.isSample }
-            .mapNotNull { m ->
-                val s = data.latestVerified(m.id) ?: return@mapNotNull null
-                if (s.id in data.notifiedSightingIds) return@mapNotNull null
-                val km = distanceKm(me.latitude, me.longitude, s.lat, s.lng)
-                if (km <= radius) Triple(m, s, km) else null
-            }
-            .sortedBy { it.third }
+        // 2) Distance alerts need the user's location.
+        if (data.alertsEnabled) {
+            val me = currentLocation(ctx)
+            if (me != null) {
+                val radius = data.alertRadiusKm.toDouble()
 
-        if (hits.isEmpty()) return Result.success()
+                val hits = data.visibleMonks()
+                    .filter { !it.isSample }
+                    .mapNotNull { m ->
+                        val s = data.latestVerified(m.id) ?: return@mapNotNull null
+                        if (!isNew(s.id)) return@mapNotNull null
+                        val km = distanceKm(me.latitude, me.longitude, s.lat, s.lng)
+                        if (km <= radius) Triple(m, s, km) else null
+                    }
+                    .sortedBy { it.third }
 
-        val shown = mutableListOf<String>()
-        hits.take(3).forEach { (m, s, km) ->
-            val where = s.place.ifBlank { "near you" }
-            val text = "${formatKm(km)} away at $where" +
-                (if (s.headingTo.isNotBlank()) ", heading to ${s.headingTo}" else "") +
-                ". Tap to offer Vandana & Seva."
-            if (AlertNotifier.notify(applicationContext, s.id.hashCode(), "🙏 ${m.displayName} is nearby", text)) {
-                shown += s.id
+                hits.take(3).forEach { (m, s, km) ->
+                    val text = "${formatKm(km)} away at ${s.place.ifBlank { "near you" }}" +
+                        (if (s.headingTo.isNotBlank()) ", heading to ${s.headingTo}" else "") +
+                        ". Tap to offer Vandana & Seva."
+                    if (AlertNotifier.notify(ctx, s.id.hashCode(), "🙏 ${m.displayName} is nearby", text)) handled += s.id
+                }
+                if (hits.size > 3) {
+                    AlertNotifier.notify(
+                        ctx, 7001, "${hits.size - 3} more on Vihar nearby",
+                        "Open the Vihar Map to see everyone within ${data.alertRadiusKm} km.",
+                    )
+                    handled += hits.drop(3).map { it.second.id }
+                }
+
+                // 3) Verified Seva requests near the user that still need help.
+                data.seva
+                    .filter { !it.isSample && it.status == Status.VERIFIED && !it.fulfilled && it.lat != null && it.lng != null }
+                    .filter { isNew("seva:${it.id}") }
+                    .mapNotNull { r ->
+                        val km = distanceKm(me.latitude, me.longitude, r.lat!!, r.lng!!)
+                        if (km <= radius) r to km else null
+                    }
+                    .sortedBy { it.second }
+                    .take(3)
+                    .forEach { (r, km) ->
+                        val text = "${r.kind.label} needed at ${r.place} (${formatKm(km)} away)" +
+                            (if (r.neededBy.isNotBlank()) ". ${r.neededBy}." else ".")
+                        if (AlertNotifier.notify(ctx, ("seva:" + r.id).hashCode(), "🙏 Seva needed nearby", text)) handled += "seva:${r.id}"
+                    }
             }
         }
-        if (hits.size > 3) {
-            AlertNotifier.notify(
-                applicationContext, 7001, "${hits.size - 3} more on Vihar nearby",
-                "Open the Vihar Map to see everyone within ${data.alertRadiusKm} km.",
-            )
-        }
-        // Mark everything we considered as handled so the same sighting never alerts twice.
-        Repo.markNotified(if (shown.isNotEmpty()) hits.map { it.second.id } else emptyList())
+
+        if (handled.isNotEmpty()) Repo.markNotified(handled)
         return Result.success()
     }
 }
@@ -79,7 +112,8 @@ object AlertScheduler {
     }
 
     fun checkNow(context: Context) {
-        if (!Repo.data.value.alertsEnabled) return
+        val d = Repo.data.value
+        if (!d.alertsEnabled && d.followedMonkIds.isEmpty()) return
         WorkManager.getInstance(context)
             .enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<NearbyAlertWorker>().build())
     }

@@ -4,13 +4,16 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.Geocoder
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
@@ -61,4 +64,17 @@ suspend fun currentLocation(context: Context): Location? {
         }
     }
     return fresh ?: last
+}
+
+/** Best-effort village / town name for a point (uses the phone's geocoder; null if unavailable). */
+@Suppress("DEPRECATION")
+suspend fun suggestPlace(context: Context, lat: Double, lng: Double): String? = withContext(Dispatchers.IO) {
+    try {
+        if (!Geocoder.isPresent()) return@withContext null
+        val a = Geocoder(context, java.util.Locale.getDefault()).getFromLocation(lat, lng, 1)?.firstOrNull()
+            ?: return@withContext null
+        listOfNotNull(a.subLocality ?: a.locality, a.subAdminArea ?: a.adminArea).distinct().joinToString(", ").ifBlank { null }
+    } catch (e: Exception) {
+        null
+    }
 }

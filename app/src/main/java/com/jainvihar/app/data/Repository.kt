@@ -68,14 +68,26 @@ object Repo {
             val newName = if (m.name == "Demo Sadhvi Group C") "Demo Group C" else m.name
             if (newTitle != null || newName != m.name) m.copy(title = newTitle ?: m.title, name = newName) else m
         }
-        return if (monks == d.monks) d else d.copy(monks = monks)
+        var out = if (monks == d.monks) d else d.copy(monks = monks)
+        // Phones that installed before the Seva board existed get the demo requests once.
+        if (out.seva.isEmpty() && out.monks.any { it.isSample }) out = out.copy(seva = SeedData.demoSeva())
+        return out
     }
 
     private fun newId() = UUID.randomUUID().toString().take(12)
 
     private fun mutate(block: (AppData) -> AppData) {
+        val old = _data.value
         _data.update(block)
         persist()
+        Cloud.onLocalChange(old, _data.value)
+    }
+
+    /** Applies changes that arrived from other phones. These are never pushed back. */
+    fun mergeRemote(block: (AppData) -> AppData) {
+        val before = _data.value
+        _data.update(block)
+        if (_data.value != before) persist()
     }
 
     private fun persist() {
@@ -215,11 +227,144 @@ object Repo {
                 if (it.id == updateId) it.copy(status = if (approve) Status.VERIFIED else Status.REJECTED) else it
             }
             val tirths = if (approve) d.tirths.map { t ->
-                if (t.id == u.tirthId) t.copy(phone = u.phone.ifBlank { t.phone }, facilities = u.facilities) else t
+                if (t.id == u.tirthId) t.copy(phone = u.phone.ifBlank { t.phone }, facilities = u.facilities, lastVerified = System.currentTimeMillis()) else t
             } else d.tirths
             d.copy(tirthUpdates = updates, tirths = tirths)
         }
     }
+
+    fun submitNewTirth(n: NewTirth) = mutate { d -> d.copy(newTirths = d.newTirths + n) }
+
+    fun reviewNewTirth(id: String, approve: Boolean) = mutate { d ->
+        val n = d.newTirths.firstOrNull { it.id == id } ?: return@mutate d
+        val list = d.newTirths.map { if (it.id == id) it.copy(status = if (approve) Status.VERIFIED else Status.REJECTED) else it }
+        val tirths = if (approve) d.tirths + Tirth(
+            id = "t_" + n.id, name = n.name, city = n.city, state = n.state, lat = n.lat, lng = n.lng,
+            sect = n.sect, description = n.description, facilities = n.facilities, phone = n.phone,
+            lastVerified = System.currentTimeMillis(), photoPath = n.photoPath,
+        ) else d.tirths
+        d.copy(newTirths = list, tirths = tirths)
+    }
+
+    // ---------- Trust: "I also saw this" / "this is not correct" ----------
+
+    fun confirmSighting(sightingId: String, name: String) = mutate { d ->
+        val who = name.trim()
+        d.copy(sightings = d.sightings.map {
+            if (it.id != sightingId) it
+            else it.copy(
+                confirmedBy = (it.confirmedBy.filterNot { n -> n.equals(who, true) } + who),
+                disputedBy = it.disputedBy.filterNot { n -> n.equals(who, true) },
+            )
+        })
+    }
+
+    fun disputeSighting(sightingId: String, name: String) = mutate { d ->
+        val who = name.trim()
+        d.copy(sightings = d.sightings.map {
+            if (it.id != sightingId) it
+            else it.copy(
+                disputedBy = (it.disputedBy.filterNot { n -> n.equals(who, true) } + who),
+                confirmedBy = it.confirmedBy.filterNot { n -> n.equals(who, true) },
+            )
+        })
+    }
+
+    // ---------- Follow & save ----------
+
+    fun toggleFollow(monkId: String) {
+        mutate { d ->
+            val nowFollowing = monkId !in d.followedMonkIds
+            val list = if (nowFollowing) d.followedMonkIds + monkId else d.followedMonkIds - monkId
+            // Only NEWER verified locations should notify, so mark today's latest as already seen.
+            val latestId = d.sightings.filter { it.monkId == monkId && it.status == Status.VERIFIED }
+                .maxByOrNull { it.reportedAt }?.id
+            d.copy(
+                followedMonkIds = list,
+                notifiedSightingIds = if (nowFollowing && latestId != null) (d.notifiedSightingIds + latestId).distinct().takeLast(300) else d.notifiedSightingIds,
+            )
+        }
+        appContext?.let { ctx ->
+            if (_data.value.followedMonkIds.isNotEmpty() || _data.value.alertsEnabled) AlertScheduler.enable(ctx)
+            AlertScheduler.checkNow(ctx)
+        }
+    }
+
+    fun toggleSavedTirth(tirthId: String) = mutate { d ->
+        d.copy(savedTirthIds = if (tirthId in d.savedTirthIds) d.savedTirthIds - tirthId else d.savedTirthIds + tirthId)
+    }
+
+    // ---------- Seva board ----------
+
+    fun createSeva(
+        monkId: String?, kind: SevaKind, place: String, lat: Double?, lng: Double?,
+        neededBy: String, note: String, requester: String, phone: String,
+    ) = mutate { d ->
+        d.copy(
+            seva = d.seva + SevaRequest(
+                id = newId(), monkId = monkId, kind = kind, place = place.trim(), lat = lat, lng = lng,
+                neededBy = neededBy.trim(), note = note.trim(), requester = requester.trim(),
+                contactPhone = phone.trim(), createdAt = System.currentTimeMillis(),
+            ),
+        )
+    }
+
+    fun pledgeSeva(sevaId: String, name: String, phone: String) = mutate { d ->
+        d.copy(seva = d.seva.map {
+            if (it.id == sevaId) it.copy(pledges = it.pledges + Pledge(name.trim(), phone.trim(), System.currentTimeMillis())) else it
+        })
+    }
+
+    fun setSevaFulfilled(sevaId: String, fulfilled: Boolean) = mutate { d ->
+        d.copy(seva = d.seva.map { if (it.id == sevaId) it.copy(fulfilled = fulfilled) else it })
+    }
+
+    fun reviewSeva(sevaId: String, approve: Boolean) {
+        mutate { d ->
+            d.copy(seva = d.seva.map {
+                if (it.id == sevaId) it.copy(status = if (approve) Status.VERIFIED else Status.REJECTED) else it
+            })
+        }
+        if (approve) appContext?.let { AlertScheduler.checkNow(it) }
+    }
+
+    // ---------- Tirth booking history ----------
+
+    fun addBooking(tirthId: String, dates: String, people: Int) = mutate { d ->
+        d.copy(bookings = d.bookings + BookingRequest(newId(), tirthId, dates.trim(), people, System.currentTimeMillis()))
+    }
+
+    fun setBookingStatus(bookingId: String, status: BookingStatus) = mutate { d ->
+        d.copy(bookings = d.bookings.map { if (it.id == bookingId) it.copy(status = status) else it })
+    }
+
+    // ---------- Privacy ----------
+
+    fun setVisibility(monkId: String, v: Visibility) = mutate { d ->
+        d.copy(monks = d.monks.map { if (it.id == monkId) it.copy(visibility = v) else it })
+    }
+
+    fun submitPrivacyRequest(monkId: String, note: String, requester: String) = mutate { d ->
+        d.copy(
+            privacyRequests = d.privacyRequests + PrivacyRequest(
+                newId(), monkId, note.trim(), requester.trim().ifBlank { "Anonymous" }, System.currentTimeMillis(),
+            ),
+        )
+    }
+
+    /** Admin decision: hide the group's location (or just dismiss the request). */
+    fun resolvePrivacyRequest(id: String, hide: Boolean) = mutate { d ->
+        val req = d.privacyRequests.firstOrNull { it.id == id } ?: return@mutate d
+        d.copy(
+            privacyRequests = d.privacyRequests.map { if (it.id == id) it.copy(resolved = true) else it },
+            monks = if (hide) d.monks.map { if (it.id == req.monkId) it.copy(visibility = Visibility.HIDDEN) else it } else d.monks,
+        )
+    }
+
+    // ---------- Language & display ----------
+
+    fun setLanguage(code: String) = mutate { it.copy(language = code) }
+    fun setLargeText(on: Boolean) = mutate { it.copy(largeText = on) }
 
     // ---------- Metrics ----------
 
@@ -233,6 +378,7 @@ object Repo {
         d.copy(
             monks = d.monks.filterNot { it.isSample },
             sightings = d.sightings.filterNot { it.isSample || it.monkId in sampleMonkIds },
+            seva = d.seva.filterNot { it.isSample },
         )
     }
 

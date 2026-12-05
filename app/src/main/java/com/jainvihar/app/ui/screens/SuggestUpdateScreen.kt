@@ -1,5 +1,6 @@
 package com.jainvihar.app.ui.screens
 
+import com.jainvihar.app.ui.tr
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,7 +48,7 @@ fun SuggestUpdateScreen(tirthId: String, onBack: () -> Unit) {
     val context = LocalContext.current
     val t = data.tirth(tirthId)
     if (t == null) {
-        ScreenScaffold(title = "Not found", onBack = onBack) { p -> EmptyState("Not found", "", Modifier.padding(p)) }
+        ScreenScaffold(title = tr("Not found"), onBack = onBack) { p -> EmptyState("Not found", "", Modifier.padding(p)) }
         return
     }
 
@@ -56,27 +57,27 @@ fun SuggestUpdateScreen(tirthId: String, onBack: () -> Unit) {
     var note by rememberSaveable { mutableStateOf("") }
     var reporter by rememberSaveable { mutableStateOf(data.userName) }
 
-    ScreenScaffold(title = "Suggest an update", subtitle = t.name, onBack = onBack) { padding ->
+    ScreenScaffold(title = tr("Suggest an update"), subtitle = t.name, onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SectionCard {
-                Text("Office contact", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Office contact"), style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(
                     value = phone, onValueChange = { phone = it },
-                    label = { Text("Phone number") },
+                    label = { Text(tr("Phone number")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
                 )
             }
             SectionCard {
-                Text("Facilities available", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Facilities available"), style = MaterialTheme.typography.titleMedium)
                 Facility.entries.forEach { f ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         FacilityBadge(f, size = 30)
                         Spacer(Modifier.width(12.dp))
-                        Text(f.label, modifier = Modifier.weight(1f))
+                        Text(tr(f.label), modifier = Modifier.weight(1f))
                         Checkbox(
                             checked = f in selected.value,
                             onCheckedChange = { on -> selected.value = if (on) selected.value + f else selected.value - f },
@@ -87,16 +88,16 @@ fun SuggestUpdateScreen(tirthId: String, onBack: () -> Unit) {
             SectionCard {
                 OutlinedTextField(
                     value = note, onValueChange = { note = it },
-                    label = { Text("Note for admin (optional)") },
-                    placeholder = { Text("e.g. New dharmshala block opened in 2026") },
+                    label = { Text(tr("Note for admin (optional)")) },
+                    placeholder = { Text(tr("e.g. New dharmshala block opened in 2026")) },
                     modifier = Modifier.fillMaxWidth(), minLines = 2,
                 )
                 OutlinedTextField(
                     value = reporter, onValueChange = { reporter = it },
-                    label = { Text("Your name *") },
+                    label = { Text(tr("Your name *")) },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
                 )
-                Text("Changes go live after an admin verifies them.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text(tr("Changes go live after an admin verifies them."), style = MaterialTheme.typography.bodySmall, color = Muted)
             }
             Button(
                 onClick = {
@@ -114,7 +115,7 @@ fun SuggestUpdateScreen(tirthId: String, onBack: () -> Unit) {
                     onBack()
                 },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) { Text("Submit update") }
+            ) { Text(tr("Submit update")) }
             BottomSpace()
         }
     }

@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material.icons.filled.TempleHindu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,13 +42,18 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.jainvihar.app.ui.components.UpdatePrompt
 import com.jainvihar.app.update.UpdateManager
+import com.jainvihar.app.ui.screens.AddTirthScreen
 import com.jainvihar.app.ui.screens.AdminScreen
 import com.jainvihar.app.ui.screens.MapScreen
 import com.jainvihar.app.ui.screens.MonkDetailScreen
 import com.jainvihar.app.ui.screens.MonksScreen
 import com.jainvihar.app.ui.screens.ProfileScreen
 import com.jainvihar.app.ui.screens.ReportScreen
+import com.jainvihar.app.ui.screens.SevaCreateScreen
+import com.jainvihar.app.ui.screens.SevaDetailScreen
+import com.jainvihar.app.ui.screens.SevaListScreen
 import com.jainvihar.app.ui.screens.SplashScreen
+import com.jainvihar.app.ui.screens.YatraScreen
 import com.jainvihar.app.ui.screens.SuggestUpdateScreen
 import com.jainvihar.app.ui.screens.TirthDetailScreen
 import com.jainvihar.app.ui.screens.TirthListScreen
@@ -56,8 +62,13 @@ object Routes {
     const val MAP = "map"
     const val MONKS = "monks"
     const val TIRTHS = "tirths"
+    const val ADD_TIRTH = "addtirth"
     const val PROFILE = "profile"
     const val ADMIN = "admin"
+    const val SEVA = "seva"
+    const val YATRA = "yatra"
+    fun sevaNew(monkId: String? = null) = if (monkId == null) "sevanew" else "sevanew?monkId=$monkId"
+    fun sevaDetail(id: String) = "sevadetail/$id"
     fun monk(id: String) = "monk/$id"
     fun tirth(id: String) = "tirth/$id"
     fun report(monkId: String? = null) = if (monkId == null) "report" else "report?monkId=$monkId"
@@ -67,8 +78,9 @@ object Routes {
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
 private val tabs = listOf(
-    Tab(Routes.MAP, "Vihar Map", Icons.Filled.Map),
+    Tab(Routes.MAP, "Map", Icons.Filled.Map),
     Tab(Routes.MONKS, "Maharaj Ji", Icons.AutoMirrored.Filled.DirectionsWalk),
+    Tab(Routes.SEVA, "Seva", Icons.Filled.VolunteerActivism),
     Tab(Routes.TIRTHS, "Tirth", Icons.Filled.TempleHindu),
     Tab(Routes.PROFILE, "Profile", Icons.Filled.Person),
 )
@@ -108,7 +120,7 @@ private fun MainShell() {
                             selected = route == tab.route,
                             onClick = { nav.goToTab(tab.route) },
                             icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) },
+                            label = { Text(tr(tab.label)) },
                             colors = NavigationBarItemDefaults.colors(
                                 indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                             ),
@@ -137,7 +149,46 @@ private fun MainShell() {
                 )
             }
             composable(Routes.TIRTHS) {
-                TirthListScreen(onOpenTirth = { nav.navigate(Routes.tirth(it)) })
+                TirthListScreen(
+                    onOpenTirth = { nav.navigate(Routes.tirth(it)) },
+                    onPlanYatra = { nav.navigate(Routes.YATRA) },
+                    onAddTirth = { nav.navigate(Routes.ADD_TIRTH) },
+                )
+            }
+            composable(Routes.SEVA) {
+                SevaListScreen(
+                    onOpen = { nav.navigate(Routes.sevaDetail(it)) },
+                    onCreate = { nav.navigate(Routes.sevaNew()) },
+                )
+            }
+            composable(
+                "sevanew?monkId={monkId}",
+                arguments = listOf(navArgument("monkId") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }),
+            ) { entry ->
+                SevaCreateScreen(
+                    preMonkId = entry.arguments?.getString("monkId"),
+                    onBack = { nav.popBackStack() },
+                )
+            }
+            composable(
+                "sevadetail/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) { entry ->
+                SevaDetailScreen(
+                    sevaId = entry.arguments?.getString("id").orEmpty(),
+                    onBack = { nav.popBackStack() },
+                    onOpenMonk = { nav.navigate(Routes.monk(it)) },
+                )
+            }
+            composable(Routes.YATRA) {
+                YatraScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpenTirth = { nav.navigate(Routes.tirth(it)) },
+                )
             }
             composable(Routes.PROFILE) {
                 ProfileScreen(onOpenAdmin = { nav.navigate(Routes.ADMIN) })
@@ -153,6 +204,8 @@ private fun MainShell() {
                     monkId = entry.arguments?.getString("id").orEmpty(),
                     onBack = { nav.popBackStack() },
                     onReport = { nav.navigate(Routes.report(it)) },
+                    onRequestSeva = { nav.navigate(Routes.sevaNew(it)) },
+                    onOpenSeva = { nav.navigate(Routes.sevaDetail(it)) },
                 )
             }
             composable(
@@ -180,6 +233,7 @@ private fun MainShell() {
                     onSubmitted = { nav.popBackStack() },
                 )
             }
+            composable(Routes.ADD_TIRTH) { AddTirthScreen(onBack = { nav.popBackStack() }) }
             composable(
                 "suggest/{id}",
                 arguments = listOf(navArgument("id") { type = NavType.StringType }),

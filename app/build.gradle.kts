@@ -3,6 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
+    id("com.google.gms.google-services")
 }
 
 android {
@@ -71,4 +72,9 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     // Background checks for nearby Maharaj alerts
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+
+    // Shared online data (free Firebase Spark plan): sign-in + Firestore
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
 }
