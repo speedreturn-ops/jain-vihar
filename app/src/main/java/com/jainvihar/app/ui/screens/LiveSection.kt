@@ -75,6 +75,7 @@ fun LiveSection(monkId: String, hidden: Boolean) {
             } else {
                 Repo.startLive(monkId, data.userName, loc.latitude, loc.longitude)
                 LiveShareService.start(context)
+                if (!com.jainvihar.app.ui.components.isBatteryUnrestricted(context)) com.jainvihar.app.ui.components.requestBatteryUnrestricted(context)
             }
         }
     }

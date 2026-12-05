@@ -222,6 +222,8 @@ data class AppData(
     /** "en", "hi" or "gu". */
     val language: String = "en",
     val largeText: Boolean = false,
+    /** The background-running prompt has been shown once. */
+    val batteryAsked: Boolean = false,
 )
 
 // ---------- Basic lookups ----------

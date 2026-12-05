@@ -401,6 +401,8 @@ object Repo {
     // ---------- Language & display ----------
 
     fun setLanguage(code: String) = mutate { it.copy(language = code) }
+    fun setBatteryAsked() = mutate { it.copy(batteryAsked = true) }
+
     fun setLargeText(on: Boolean) = mutate { it.copy(largeText = on) }
 
     // ---------- Metrics ----------
