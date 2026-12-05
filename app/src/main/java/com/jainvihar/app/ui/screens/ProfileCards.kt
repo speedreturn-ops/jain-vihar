@@ -29,6 +29,7 @@ import com.jainvihar.app.data.Repo
 import com.jainvihar.app.data.contributors
 import com.jainvihar.app.data.myContributor
 import com.jainvihar.app.ui.Lang
+import com.jainvihar.app.ui.tr
 import com.jainvihar.app.ui.components.SectionCard
 import com.jainvihar.app.ui.theme.Muted
 import com.jainvihar.app.ui.theme.Saffron
@@ -108,5 +109,19 @@ fun LanguageCard() {
             Text(tr("Large text (easier to read)"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Switch(checked = data.largeText, onCheckedChange = { Repo.setLargeText(it) })
         }
+    }
+}
+
+/** Shows whether data is being shared with other phones. */
+@Composable
+fun CloudStatusCard() {
+    val status by com.jainvihar.app.data.Cloud.status.collectAsState()
+    SectionCard {
+        Text(tr("Shared data"), style = MaterialTheme.typography.titleMedium)
+        Text(status, style = MaterialTheme.typography.bodyMedium, color = Muted)
+        Text(
+            tr("Reports, Tirths and Seva requests are shared with other users. Your bookings, follows and settings stay on this phone."),
+            style = MaterialTheme.typography.bodySmall, color = Muted,
+        )
     }
 }

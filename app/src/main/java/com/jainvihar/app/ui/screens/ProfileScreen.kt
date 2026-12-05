@@ -98,6 +98,8 @@ fun ProfileScreen(onOpenAdmin: () -> Unit) {
 
             ContributionCard()
 
+            CloudStatusCard()
+
             LanguageCard()
 
             SectionCard {
@@ -132,7 +134,7 @@ fun ProfileScreen(onOpenAdmin: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(
-                    tr("This version stores data on this phone only. Map data © OpenStreetMap contributors."),
+                    tr("Reports are shared online with other users. Map data © OpenStreetMap contributors."),
                     style = MaterialTheme.typography.bodySmall, color = Muted,
                 )
             }

@@ -140,7 +140,7 @@ fun AlertsCard() {
             }) { Text(tr("Send test notification")) }
         }
         Text(
-            tr("Alerts currently use the sightings stored on this phone. Alerts for sightings reported by other users need the shared online database."),
+            tr("Alerts use the shared sightings. New reports from other users reach your phone within about 15 minutes."),
             style = MaterialTheme.typography.bodySmall, color = Muted,
         )
     }

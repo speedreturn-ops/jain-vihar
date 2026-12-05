@@ -3,6 +3,7 @@ package com.jainvihar.app
 import android.app.Application
 import com.jainvihar.app.alerts.AlertNotifier
 import com.jainvihar.app.alerts.AlertScheduler
+import com.jainvihar.app.data.Cloud
 import com.jainvihar.app.data.Repo
 import com.jainvihar.app.ui.Lang
 import org.osmdroid.config.Configuration
@@ -13,6 +14,7 @@ class JainViharApp : Application() {
         super.onCreate()
         Repo.init(this)
         Lang.code = Repo.data.value.language
+        Cloud.start(this)
         AlertNotifier.createChannel(this)
         val d = Repo.data.value
         if (d.alertsEnabled || d.followedMonkIds.isNotEmpty()) AlertScheduler.enable(this)

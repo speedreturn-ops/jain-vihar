@@ -77,8 +77,17 @@ object Repo {
     private fun newId() = UUID.randomUUID().toString().take(12)
 
     private fun mutate(block: (AppData) -> AppData) {
+        val old = _data.value
         _data.update(block)
         persist()
+        Cloud.onLocalChange(old, _data.value)
+    }
+
+    /** Applies changes that arrived from other phones. These are never pushed back. */
+    fun mergeRemote(block: (AppData) -> AppData) {
+        val before = _data.value
+        _data.update(block)
+        if (_data.value != before) persist()
     }
 
     private fun persist() {

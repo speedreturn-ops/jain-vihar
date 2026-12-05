@@ -25,6 +25,8 @@ import java.util.concurrent.TimeUnit
 class NearbyAlertWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        // Give shared data a few seconds to arrive when the app was started just for this check.
+        kotlinx.coroutines.withTimeoutOrNull(10_000) { com.jainvihar.app.data.Cloud.firstSync.await() }
         val data = Repo.data.value
         val ctx = applicationContext
         val handled = mutableListOf<String>()
