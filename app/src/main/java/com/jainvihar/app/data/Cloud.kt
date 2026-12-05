@@ -111,7 +111,8 @@ object Cloud {
                     try { normalize(json.decodeFromString(ser, doc.getString("json") ?: return@mapNotNull null)) } catch (e: Exception) { null }
                 }
                 Repo.mergeRemote { d ->
-                    val cur = LinkedHashMap<String, T>().apply { get(d).forEach { put(id(it), it) } }
+                    val cur = LinkedHashMap<String, T>()
+                    get(d).forEach { cur[id(it)] = it }
                     var changed = false
                     remote.forEach { r ->
                         if (cur[id(r)] != r) { cur[id(r)] = r; changed = true }
