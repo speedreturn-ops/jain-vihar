@@ -145,7 +145,8 @@ object Repo {
         note: String,
         photoPath: String?,
         reporter: String,
-    ) {
+    ): String {
+        var resultMonkId = ""
         mutate { d ->
             var monks = d.monks
             val monkId = existingMonkId ?: run {
@@ -163,6 +164,7 @@ object Repo {
                 monks = monks + m
                 m.id
             }
+            resultMonkId = monkId
             val s = Sighting(
                 id = newId(),
                 monkId = monkId,
@@ -177,6 +179,7 @@ object Repo {
             )
             d.copy(monks = monks, sightings = d.sightings + s)
         }
+        return resultMonkId
     }
 
     /** Admin decision on a pending sighting. */
@@ -244,6 +247,40 @@ object Repo {
             lastVerified = System.currentTimeMillis(), photoPath = n.photoPath,
         ) else d.tirths
         d.copy(newTirths = list, tirths = tirths)
+    }
+
+    // ---------- Live Vihar location ----------
+
+    fun startLive(monkId: String, sharer: String, lat: Double, lng: Double): String {
+        val now = System.currentTimeMillis()
+        val id = newId()
+        mutate { d ->
+            // End any earlier share from this phone first.
+            val ended = d.liveShares.map { if (it.id == d.myLiveShareId) it.copy(active = false) else it }
+            d.copy(
+                liveShares = ended + LiveShare(id, monkId, sharer.trim(), lat, lng, now, now),
+                myLiveShareId = id,
+            )
+        }
+        return id
+    }
+
+    fun updateLive(lat: Double, lng: Double) = mutate { d ->
+        val id = d.myLiveShareId ?: return@mutate d
+        d.copy(liveShares = d.liveShares.map {
+            if (it.id == id && it.active) it.copy(lat = lat, lng = lng, updatedAt = System.currentTimeMillis()) else it
+        })
+    }
+
+    /** Stops sharing from this phone. */
+    fun stopLive() = mutate { d ->
+        val id = d.myLiveShareId ?: return@mutate d
+        d.copy(liveShares = d.liveShares.map { if (it.id == id) it.copy(active = false) else it }, myLiveShareId = null)
+    }
+
+    /** Admin: stop someone's live share (for example a wrong or misused one). */
+    fun adminStopLive(id: String) = mutate { d ->
+        d.copy(liveShares = d.liveShares.map { if (it.id == id) it.copy(active = false) else it })
     }
 
     // ---------- Trust: "I also saw this" / "this is not correct" ----------

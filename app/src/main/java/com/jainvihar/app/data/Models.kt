@@ -155,6 +155,19 @@ data class SevaRequest(
     val isSample: Boolean = false,
 )
 
+/** A person walking with the Sangh who shares their live location until the Vihar ends. */
+@Serializable
+data class LiveShare(
+    val id: String,
+    val monkId: String,
+    val sharer: String,
+    val lat: Double,
+    val lng: Double,
+    val startedAt: Long,
+    val updatedAt: Long,
+    val active: Boolean = true,
+)
+
 @Serializable
 data class BookingRequest(
     val id: String,
@@ -192,6 +205,9 @@ data class AppData(
     val newTirths: List<NewTirth> = emptyList(),
     val seva: List<SevaRequest> = emptyList(),
     val bookings: List<BookingRequest> = emptyList(),
+    val liveShares: List<LiveShare> = emptyList(),
+    /** The live share started on THIS phone (never shared online). */
+    val myLiveShareId: String? = null,
     val privacyRequests: List<PrivacyRequest> = emptyList(),
     val stats: Stats = Stats(),
     val userName: String = "",
@@ -222,7 +238,7 @@ fun AppData.visibleMonks(): List<Monk> = monks.filter { it.status != Status.REJE
 
 private const val APPROX_STEP = 0.05 // about 5 km
 
-private fun approx(v: Double): Double = Math.round(v / APPROX_STEP) * APPROX_STEP
+internal fun approx(v: Double): Double = Math.round(v / APPROX_STEP) * APPROX_STEP
 
 private fun AppData.applyPrivacy(m: Monk?, list: List<Sighting>): List<Sighting> {
     if (m == null || isAdmin) return list
@@ -344,3 +360,25 @@ fun distanceKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
         Math.sin(dLng / 2) * Math.sin(dLng / 2)
     return 2 * r * Math.asin(Math.sqrt(a))
 }
+
+// ---------- Live Vihar location ----------
+
+const val LIVE_FRESH_MS = 3 * 60 * 60 * 1000L
+const val LIVE_RECENT_MS = 15 * 60 * 1000L
+
+/** The newest live location for a group, with the group's privacy setting applied. */
+fun AppData.liveFor(monkId: String, now: Long = System.currentTimeMillis()): LiveShare? {
+    val m = monk(monkId) ?: return null
+    if (m.status == Status.REJECTED) return null
+    val live = liveShares
+        .filter { it.monkId == monkId && it.active && now - it.updatedAt < LIVE_FRESH_MS }
+        .maxByOrNull { it.updatedAt } ?: return null
+    if (isAdmin) return live
+    return when (m.visibility) {
+        Visibility.EXACT -> live
+        Visibility.HIDDEN -> null
+        Visibility.APPROXIMATE -> live.copy(lat = approx(live.lat), lng = approx(live.lng))
+    }
+}
+
+fun AppData.myLiveShare(): LiveShare? = myLiveShareId?.let { id -> liveShares.firstOrNull { it.id == id && it.active } }

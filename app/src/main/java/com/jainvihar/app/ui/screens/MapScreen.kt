@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.jainvihar.app.data.Repo
 import com.jainvihar.app.data.Status
 import com.jainvihar.app.data.latestAny
+import com.jainvihar.app.data.liveFor
 import com.jainvihar.app.data.latestVerified
 import com.jainvihar.app.data.monk
 import com.jainvihar.app.data.tirth
@@ -121,6 +122,9 @@ fun MapScreen(
             val latest = data.latestAny(m.id)
             if (verified != null) {
                 add(MapPin("m-${m.id}", verified.lat, verified.lng, PinKind.MONK_VERIFIED) { selection = Selection.MonkSel(m.id) })
+            }
+            data.liveFor(m.id)?.let { lv ->
+                add(MapPin("live-${lv.id}", lv.lat, lv.lng, PinKind.LIVE) { selection = Selection.MonkSel(m.id) })
             }
             if (showPending && latest != null && latest.status == Status.PENDING) {
                 add(MapPin("p-${latest.id}", latest.lat, latest.lng, PinKind.MONK_PENDING) { selection = Selection.MonkSel(m.id) })
@@ -217,12 +221,19 @@ private fun MonkPreviewCard(monkId: String, onClose: () -> Unit, onOpen: () -> U
     val m = data.monk(monkId) ?: return
     val verified = data.latestVerified(monkId)
     val latest = data.latestAny(monkId)
+    val live = data.liveFor(monkId)
     val target = verified ?: latest
 
     PreviewCard(onClose = onClose) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(m.displayName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             StatusChip(if (verified != null) Status.VERIFIED else Status.PENDING)
+        }
+        if (live != null) {
+            Text(
+                "● " + tr("Live") + " · " + timeAgo(live.updatedAt) + " · " + tr("Shared by") + " ${live.sharer}",
+                style = MaterialTheme.typography.titleSmall, color = com.jainvihar.app.ui.theme.VerifiedGreen,
+            )
         }
         if (target != null) {
             Text(
@@ -237,10 +248,11 @@ private fun MonkPreviewCard(monkId: String, onClose: () -> Unit, onOpen: () -> U
             Text("Newer report awaiting verification: ${latest.place}", style = MaterialTheme.typography.bodySmall, color = Muted)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (target != null) {
+            if (live != null || target != null) {
                 Button(onClick = {
                     Repo.recordMonkDirections()
-                    openDirections(context, target.lat, target.lng, m.displayName)
+                    if (live != null) openDirections(context, live.lat, live.lng, m.displayName)
+                    else openDirections(context, target!!.lat, target.lng, m.displayName)
                 }) {
                     Icon(Icons.Filled.Directions, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
