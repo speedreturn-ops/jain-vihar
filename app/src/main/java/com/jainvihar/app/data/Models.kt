@@ -224,6 +224,11 @@ data class AppData(
     val largeText: Boolean = false,
     /** The background-running prompt has been shown once. */
     val batteryAsked: Boolean = false,
+    /** Trip planner: how close a Sangh must be to a stop or the route to be listed. */
+    val tripRadiusKm: Int = 25,
+    val tripStart: String = "",
+    /** Sangh added to the trip as darshan stops. */
+    val tripSanghIds: List<String> = emptyList(),
 )
 
 // ---------- Basic lookups ----------
@@ -384,3 +389,43 @@ fun AppData.liveFor(monkId: String, now: Long = System.currentTimeMillis()): Liv
 }
 
 fun AppData.myLiveShare(): LiveShare? = myLiveShareId?.let { id -> liveShares.firstOrNull { it.id == id && it.active } }
+
+// ---------- Trip planner: Sangh near a stop or route ----------
+
+const val TRIP_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000L
+
+/** A Sangh's best known position, with the group's privacy setting applied. */
+data class SanghPoint(val monk: Monk, val lat: Double, val lng: Double, val whenMs: Long, val live: Boolean, val place: String, val headingTo: String)
+
+fun AppData.sanghPoint(m: Monk, now: Long = System.currentTimeMillis()): SanghPoint? {
+    liveFor(m.id, now)?.let { return SanghPoint(m, it.lat, it.lng, it.updatedAt, true, "", "") }
+    val s = latestVerified(m.id) ?: return null
+    if (now - s.reportedAt > TRIP_MAX_AGE_MS) return null
+    return SanghPoint(m, s.lat, s.lng, s.reportedAt, false, s.place, s.headingTo)
+}
+
+fun AppData.allSanghPoints(): List<SanghPoint> = visibleMonks().mapNotNull { sanghPoint(it) }
+
+/** Distance in km from a point to a straight segment (flat-earth approximation, fine at yatra scale). */
+fun distToSegmentKm(pLat: Double, pLng: Double, aLat: Double, aLng: Double, bLat: Double, bLng: Double): Double {
+    val k = Math.cos(Math.toRadians((aLat + bLat) / 2))
+    val ax = aLng * k; val ay = aLat; val bx = bLng * k; val by = bLat; val px = pLng * k; val py = pLat
+    val dx = bx - ax; val dy = by - ay
+    val len2 = dx * dx + dy * dy
+    val t = if (len2 == 0.0) 0.0 else (((px - ax) * dx + (py - ay) * dy) / len2).coerceIn(0.0, 1.0)
+    return distanceKm(pLat, pLng, ay + t * dy, (ax + t * dx) / k)
+}
+
+data class SanghNear(val point: SanghPoint, val km: Double)
+
+fun List<SanghPoint>.near(lat: Double, lng: Double, radiusKm: Double): List<SanghNear> =
+    map { SanghNear(it, distanceKm(lat, lng, it.lat, it.lng)) }.filter { it.km <= radiusKm }.sortedBy { it.km }
+
+fun List<SanghPoint>.alongRoute(route: List<Pair<Double, Double>>, radiusKm: Double): List<SanghNear> {
+    if (route.isEmpty()) return emptyList()
+    return map { sp ->
+        val km = if (route.size == 1) distanceKm(route[0].first, route[0].second, sp.lat, sp.lng)
+        else route.zipWithNext().minOf { (a, b) -> distToSegmentKm(sp.lat, sp.lng, a.first, a.second, b.first, b.second) }
+        SanghNear(sp, km)
+    }.filter { it.km <= radiusKm }.sortedBy { it.km }
+}

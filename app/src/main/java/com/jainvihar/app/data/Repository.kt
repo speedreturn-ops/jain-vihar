@@ -401,6 +401,14 @@ object Repo {
     // ---------- Language & display ----------
 
     fun setLanguage(code: String) = mutate { it.copy(language = code) }
+    fun setTripRadius(km: Int) = mutate { it.copy(tripRadiusKm = km) }
+
+    fun setTripStart(text: String) = mutate { it.copy(tripStart = text.take(40)) }
+
+    fun toggleTripSangh(monkId: String) = mutate { d ->
+        d.copy(tripSanghIds = if (monkId in d.tripSanghIds) d.tripSanghIds - monkId else d.tripSanghIds + monkId)
+    }
+
     fun setBatteryAsked() = mutate { it.copy(batteryAsked = true) }
 
     fun setLargeText(on: Boolean) = mutate { it.copy(largeText = on) }
