@@ -151,6 +151,7 @@ object Cloud {
                     photo = { it.photoPath }, withPhoto = { t, p -> t.copy(photoPath = p) }),
                 Kind("tirthupdates", TirthUpdate.serializer(), { it.id }, { it.tirthUpdates }, { d, l -> d.copy(tirthUpdates = l) }),
                 Kind("seva", SevaRequest.serializer(), { it.id }, { it.seva }, { d, l -> d.copy(seva = l) }, { it.isSample }),
+                Kind("live", LiveShare.serializer(), { it.id }, { it.liveShares }, { d, l -> d.copy(liveShares = l) }),
                 Kind("privacy", PrivacyRequest.serializer(), { it.id }, { it.privacyRequests }, { d, l -> d.copy(privacyRequests = l) }),
             )
             val auth = FirebaseAuth.getInstance()

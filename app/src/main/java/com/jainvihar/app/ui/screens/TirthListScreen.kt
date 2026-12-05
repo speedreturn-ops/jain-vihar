@@ -2,6 +2,7 @@
 
 package com.jainvihar.app.ui.screens
 
+import androidx.compose.foundation.layout.height
 import com.jainvihar.app.ui.tr
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -219,10 +220,18 @@ private fun TirthCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
+        t.photoPath?.let { p ->
+            coil.compose.AsyncImage(
+                model = java.io.File(p), contentDescription = t.name,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().height(130.dp),
+            )
+        }
         Column(Modifier.padding(start = 16.dp, top = 12.dp, bottom = 14.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

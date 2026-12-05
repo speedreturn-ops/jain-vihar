@@ -178,6 +178,8 @@ fun MonkDetailScreen(
                 }
             }
 
+            LiveSection(monkId, hidden)
+
             SectionCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("Current location"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))

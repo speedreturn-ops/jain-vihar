@@ -10,6 +10,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.jainvihar.app.data.Repo
 import com.jainvihar.app.data.Status
+import com.jainvihar.app.data.liveFor
 import com.jainvihar.app.data.monk
 import com.jainvihar.app.data.distanceKm
 import com.jainvihar.app.data.latestVerified
@@ -43,6 +44,16 @@ class NearbyAlertWorker(context: Context, params: WorkerParameters) : CoroutineW
             if (AlertNotifier.notify(ctx, s.id.hashCode(), "🙏 ${m.displayName}", text)) handled += s.id
         }
 
+        // 1b) Followed Maharaj Ji / Mata Ji: someone started sharing a live location.
+        data.followedMonkIds.forEach { id ->
+            val m = data.monk(id) ?: return@forEach
+            if (m.isSample) return@forEach
+            val lv = data.liveFor(id) ?: return@forEach
+            val key = "live:${lv.id}"
+            if (!isNew(key)) return@forEach
+            if (AlertNotifier.notify(ctx, key.hashCode(), "🙏 ${m.displayName} — live location", "${lv.sharer} is sharing the live Vihar location. Open the map to reach them.")) handled += key
+        }
+
         // 2) Distance alerts need the user's location.
         if (data.alertsEnabled) {
             val me = currentLocation(ctx)
@@ -71,6 +82,17 @@ class NearbyAlertWorker(context: Context, params: WorkerParameters) : CoroutineW
                         "Open the Vihar Map to see everyone within ${data.alertRadiusKm} km.",
                     )
                     handled += hits.drop(3).map { it.second.id }
+                }
+
+                // Live locations near the user.
+                data.visibleMonks().filter { !it.isSample }.forEach { m ->
+                    val lv = data.liveFor(m.id) ?: return@forEach
+                    val key = "live:${lv.id}"
+                    if (!isNew(key)) return@forEach
+                    val km = distanceKm(me.latitude, me.longitude, lv.lat, lv.lng)
+                    if (km <= radius &&
+                        AlertNotifier.notify(ctx, key.hashCode(), "🙏 ${m.displayName} is nearby", "Live location, ${formatKm(km)} away. Tap to open the map.")
+                    ) handled += key
                 }
 
                 // 3) Verified Seva requests near the user that still need help.

@@ -98,6 +98,8 @@ fun ProfileScreen(onOpenAdmin: () -> Unit) {
 
             ContributionCard()
 
+            BackgroundCard()
+
             CloudStatusCard()
 
             LanguageCard()

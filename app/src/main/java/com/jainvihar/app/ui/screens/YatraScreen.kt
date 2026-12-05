@@ -24,10 +24,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.BookmarkRemove
+import androidx.compose.material.icons.filled.Directions
+import androidx.compose.material.icons.filled.RemoveCircle
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +53,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jainvihar.app.data.Repo
+import com.jainvihar.app.data.SanghNear
 import com.jainvihar.app.data.Tirth
+import com.jainvihar.app.data.allSanghPoints
+import com.jainvihar.app.data.alongRoute
+import com.jainvihar.app.data.near
+import com.jainvihar.app.data.monk
+import com.jainvihar.app.data.sanghPoint
 import com.jainvihar.app.data.distanceKm
 import com.jainvihar.app.ui.components.BottomSpace
 import com.jainvihar.app.ui.components.EmptyState
@@ -57,16 +69,29 @@ import com.jainvihar.app.ui.components.SectionCard
 import com.jainvihar.app.ui.components.currentLocation
 import com.jainvihar.app.ui.components.formatKm
 import com.jainvihar.app.ui.components.hasLocationPermission
+import com.jainvihar.app.ui.components.openDirections
 import com.jainvihar.app.ui.components.openRoute
+import com.jainvihar.app.ui.components.timeAgo
+import com.jainvihar.app.ui.theme.VerifiedGreen
 import com.jainvihar.app.ui.theme.Muted
 import com.jainvihar.app.ui.theme.Saffron
 import kotlinx.coroutines.launch
 
-/** Orders stops so each next Tirth is the closest unvisited one (a simple, sensible yatra order). */
-private fun orderStops(start: Pair<Double, Double>?, tirths: List<Tirth>): List<Tirth> {
-    if (tirths.size <= 1) return tirths
-    val remaining = tirths.toMutableList()
-    val out = mutableListOf<Tirth>()
+private data class Stop(
+    val key: String,
+    val name: String,
+    val sub: String,
+    val lat: Double,
+    val lng: Double,
+    val tirthId: String? = null,
+    val monkId: String? = null,
+)
+
+/** Orders stops so each next one is the closest unvisited stop (a simple, sensible yatra order). */
+private fun orderStops(start: Pair<Double, Double>?, stops: List<Stop>): List<Stop> {
+    if (stops.size <= 1) return stops
+    val remaining = stops.toMutableList()
+    val out = mutableListOf<Stop>()
     var cur: Pair<Double, Double> = start ?: remaining.removeAt(0).also { out += it }.let { it.lat to it.lng }
     while (remaining.isNotEmpty()) {
         val next = remaining.minByOrNull { distanceKm(cur.first, cur.second, it.lat, it.lng) } ?: break
@@ -75,6 +100,27 @@ private fun orderStops(start: Pair<Double, Double>?, tirths: List<Tirth>): List<
         cur = next.lat to next.lng
     }
     return out
+}
+
+@Composable
+private fun SanghRow(n: SanghNear, added: Boolean, onToggle: () -> Unit) {
+    val context = LocalContext.current
+    val p = n.point
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(p.monk.displayName + if (p.monk.isSample) " (demo)" else "", style = MaterialTheme.typography.titleSmall)
+            val where = if (p.live) "Live" else p.place.ifBlank { "Reported" }
+            Text(
+                "$where · ${formatKm(n.km)} away · ${timeAgo(p.whenMs)}" + if (p.headingTo.isNotBlank()) " · heading to ${p.headingTo}" else "",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (p.live) VerifiedGreen else Muted,
+            )
+        }
+        IconButton(onClick = { openDirections(context, p.lat, p.lng, p.monk.displayName) }) { Icon(Icons.Filled.Directions, "Directions") }
+        IconButton(onClick = onToggle) {
+            Icon(if (added) Icons.Filled.RemoveCircle else Icons.Filled.AddCircle, if (added) "Remove darshan stop" else "Add darshan stop")
+        }
+    }
 }
 
 @Composable
@@ -98,31 +144,58 @@ fun YatraScreen(onBack: () -> Unit, onOpenTirth: (String) -> Unit) {
         if (res.values.any { it }) locate()
     }
 
-    val saved = data.tirths.filter { it.id in data.savedTirthIds }
+    val radius = data.tripRadiusKm.toDouble()
+    val sangh = data.allSanghPoints()
+    val tirthStops = data.tirths.filter { it.id in data.savedTirthIds }
+        .map { Stop("t-${it.id}", it.name, "${it.city}, ${it.state}", it.lat, it.lng, tirthId = it.id) }
+    val sanghStops = data.tripSanghIds.mapNotNull { id ->
+        val m = data.monk(id) ?: return@mapNotNull null
+        val sp = data.sanghPoint(m) ?: return@mapNotNull null
+        Stop("m-$id", m.displayName, (if (sp.live) "Live location" else "Last seen " + sp.place.ifBlank { "reported" }) + " · " + timeAgo(sp.whenMs), sp.lat, sp.lng, monkId = id)
+    }
+    val saved = tirthStops + sanghStops
     val ordered = orderStops(me, saved)
 
-    // Straight-line leg distances (a guide only; the map app shows real road distance).
+    val routePoints = buildList {
+        me?.let { add(it) }
+        ordered.forEach { add(it.lat to it.lng) }
+    }
+    // Sangh on the way, but not already listed under a stop.
+    val nearStops = ordered.flatMap { st -> sangh.near(st.lat, st.lng, radius).map { it.point.monk.id } }.toSet()
+    val onTheWay = sangh.alongRoute(routePoints, radius).filter { it.point.monk.id !in nearStops && it.point.monk.id !in data.tripSanghIds }
+
     val legs = ordered.mapIndexed { i, t ->
         val from: Pair<Double, Double>? = if (i == 0) me else ordered[i - 1].let { it.lat to it.lng }
         from?.let { distanceKm(it.first, it.second, t.lat, t.lng) }
     }
     val total = legs.filterNotNull().sum()
 
-    ScreenScaffold(title = tr("Plan your Yatra"), subtitle = tr("Saved Tirths in a sensible order"), onBack = onBack) { padding ->
+    ScreenScaffold(title = tr("Plan your trip"), subtitle = tr("Tirths and Sangh darshan on the way"), onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (saved.isEmpty()) {
+            if (tirthStops.isEmpty() && sanghStops.isEmpty()) {
                 EmptyState(
                     "No Tirths saved yet",
-                    "Tap the bookmark on any Tirth in the directory. They will appear here as a route you can open in your map app.",
+                    "Tap the bookmark on any Tirth in the directory. They will appear here as a route, with the Maharaj Ji and Mata Ji near each stop.",
                 )
             } else {
                 SectionCard {
-                    Text("${saved.size} Tirth${if (saved.size == 1) "" else "s"} · about ${formatKm(total)} in a straight line", style = MaterialTheme.typography.titleMedium)
+                    Text("${ordered.size} stop${if (ordered.size == 1) "" else "s"} · about ${formatKm(total)} in a straight line", style = MaterialTheme.typography.titleMedium)
+                    OutlinedTextField(
+                        value = data.tripStart, onValueChange = { Repo.setTripStart(it) },
+                        label = { Text(tr("Trip dates (optional)")) }, placeholder = { Text("e.g. 12–16 Jan") },
+                        singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(tr("Show Sangh within"), style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(10, 25, 50, 100).forEach { km ->
+                            FilterChip(selected = data.tripRadiusKm == km, onClick = { Repo.setTripRadius(km) }, label = { Text("$km km") })
+                        }
+                    }
                     Text(
-                        tr("Order is nearest-next. Distances are straight-line estimates. Your map app shows real road distance and time."),
+                        tr("Order is nearest-next. Distances are straight-line estimates. Maharaj Ji and Mata Ji keep moving, so check the latest location again just before you travel."),
                         style = MaterialTheme.typography.bodySmall, color = Muted,
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -136,40 +209,82 @@ fun YatraScreen(onBack: () -> Unit, onOpenTirth: (String) -> Unit) {
                             Text(if (locating) "Locating…" else if (me != null) "Starting from me ✓" else "Start from my location")
                         }
                         Button(onClick = {
-                            val stops = buildList {
-                                me?.let { add(it) }
-                                ordered.forEach { add(it.lat to it.lng) }
-                            }.take(10)
-                            if (ordered.size > 9) Toast.makeText(context, "Map apps allow about 9 stops. Showing the first ones.", Toast.LENGTH_LONG).show()
+                            val stops = routePoints.take(10)
+                            if (routePoints.size > 10) Toast.makeText(context, "Map apps allow about 9 stops. Showing the first ones.", Toast.LENGTH_LONG).show()
                             openRoute(context, stops)
                         }) {
                             Icon(Icons.Filled.Route, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(tr("Open route in Maps"))
                         }
+                        OutlinedButton(onClick = {
+                            val text = buildString {
+                                append("🙏 Jain Vihar trip plan")
+                                if (data.tripStart.isNotBlank()) append(" (${data.tripStart})")
+                                append("\n")
+                                ordered.forEachIndexed { i, st ->
+                                    append("${i + 1}. ${st.name} — ${st.sub}\n")
+                                    sangh.near(st.lat, st.lng, radius).forEach {
+                                        append("   • ${it.point.monk.displayName}: ${formatKm(it.km)} away (${timeAgo(it.point.whenMs)})\n")
+                                    }
+                                }
+                                append("\nPlease confirm Sangh locations locally before travelling. Shared via Jain Vihar app.")
+                            }
+                            context.startActivity(
+                                android.content.Intent.createChooser(
+                                    android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text),
+                                    "Share trip",
+                                ),
+                            )
+                        }) {
+                            Icon(Icons.Filled.Share, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(tr("Share"))
+                        }
                     }
                 }
 
-                ordered.forEachIndexed { i, t ->
+                ordered.forEachIndexed { i, st ->
                     SectionCard {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { onOpenTirth(t.id) }) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.clickable(enabled = st.tirthId != null) { st.tirthId?.let(onOpenTirth) },
+                        ) {
                             Box(
-                                Modifier.size(30.dp).clip(CircleShape).background(Saffron),
+                                Modifier.size(30.dp).clip(CircleShape).background(if (st.monkId != null) VerifiedGreen else Saffron),
                                 contentAlignment = Alignment.Center,
                             ) { Text("${i + 1}", style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center) }
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(t.name, style = MaterialTheme.typography.titleMedium)
+                                Text(st.name, style = MaterialTheme.typography.titleMedium)
                                 val leg = legs[i]
                                 Text(
-                                    "${t.city}, ${t.state}" + (leg?.let { " · ${formatKm(it)} from ${if (i == 0) "you" else "previous stop"}" } ?: ""),
+                                    st.sub + (leg?.let { " · ${formatKm(it)} from ${if (i == 0) "you" else "previous stop"}" } ?: ""),
                                     style = MaterialTheme.typography.bodySmall, color = Muted,
                                 )
                             }
-                            IconButton(onClick = { Repo.toggleSavedTirth(t.id) }) {
-                                Icon(Icons.Filled.BookmarkRemove, "Remove from yatra")
+                            IconButton(onClick = {
+                                st.tirthId?.let { Repo.toggleSavedTirth(it) }
+                                st.monkId?.let { Repo.toggleTripSangh(it) }
+                            }) { Icon(Icons.Filled.BookmarkRemove, "Remove from yatra") }
+                        }
+                        if (st.tirthId != null) {
+                            val here = sangh.near(st.lat, st.lng, radius).filter { it.point.monk.id !in data.tripSanghIds }
+                            if (here.isEmpty()) {
+                                Text("No Maharaj Ji or Mata Ji reported within ${data.tripRadiusKm} km.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            } else {
+                                Text("Maharaj Ji / Mata Ji near here (${here.size})", style = MaterialTheme.typography.labelLarge, color = VerifiedGreen)
+                                here.forEach { n -> SanghRow(n, added = false, onToggle = { Repo.toggleTripSangh(n.point.monk.id) }) }
                             }
                         }
+                    }
+                }
+
+                if (onTheWay.isNotEmpty()) {
+                    SectionCard {
+                        Text("On the way (${onTheWay.size})", style = MaterialTheme.typography.titleMedium)
+                        Text("Within ${data.tripRadiusKm} km of your route between stops. Tap + to add a darshan stop.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                        onTheWay.forEach { n -> SanghRow(n, added = false, onToggle = { Repo.toggleTripSangh(n.point.monk.id) }) }
                     }
                 }
             }

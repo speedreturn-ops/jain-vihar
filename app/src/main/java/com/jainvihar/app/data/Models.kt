@@ -155,6 +155,19 @@ data class SevaRequest(
     val isSample: Boolean = false,
 )
 
+/** A person walking with the Sangh who shares their live location until the Vihar ends. */
+@Serializable
+data class LiveShare(
+    val id: String,
+    val monkId: String,
+    val sharer: String,
+    val lat: Double,
+    val lng: Double,
+    val startedAt: Long,
+    val updatedAt: Long,
+    val active: Boolean = true,
+)
+
 @Serializable
 data class BookingRequest(
     val id: String,
@@ -192,6 +205,9 @@ data class AppData(
     val newTirths: List<NewTirth> = emptyList(),
     val seva: List<SevaRequest> = emptyList(),
     val bookings: List<BookingRequest> = emptyList(),
+    val liveShares: List<LiveShare> = emptyList(),
+    /** The live share started on THIS phone (never shared online). */
+    val myLiveShareId: String? = null,
     val privacyRequests: List<PrivacyRequest> = emptyList(),
     val stats: Stats = Stats(),
     val userName: String = "",
@@ -206,6 +222,13 @@ data class AppData(
     /** "en", "hi" or "gu". */
     val language: String = "en",
     val largeText: Boolean = false,
+    /** The background-running prompt has been shown once. */
+    val batteryAsked: Boolean = false,
+    /** Trip planner: how close a Sangh must be to a stop or the route to be listed. */
+    val tripRadiusKm: Int = 25,
+    val tripStart: String = "",
+    /** Sangh added to the trip as darshan stops. */
+    val tripSanghIds: List<String> = emptyList(),
 )
 
 // ---------- Basic lookups ----------
@@ -222,7 +245,7 @@ fun AppData.visibleMonks(): List<Monk> = monks.filter { it.status != Status.REJE
 
 private const val APPROX_STEP = 0.05 // about 5 km
 
-private fun approx(v: Double): Double = Math.round(v / APPROX_STEP) * APPROX_STEP
+internal fun approx(v: Double): Double = Math.round(v / APPROX_STEP) * APPROX_STEP
 
 private fun AppData.applyPrivacy(m: Monk?, list: List<Sighting>): List<Sighting> {
     if (m == null || isAdmin) return list
@@ -343,4 +366,66 @@ fun distanceKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
         Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) *
         Math.sin(dLng / 2) * Math.sin(dLng / 2)
     return 2 * r * Math.asin(Math.sqrt(a))
+}
+
+// ---------- Live Vihar location ----------
+
+const val LIVE_FRESH_MS = 3 * 60 * 60 * 1000L
+const val LIVE_RECENT_MS = 15 * 60 * 1000L
+
+/** The newest live location for a group, with the group's privacy setting applied. */
+fun AppData.liveFor(monkId: String, now: Long = System.currentTimeMillis()): LiveShare? {
+    val m = monk(monkId) ?: return null
+    if (m.status == Status.REJECTED) return null
+    val live = liveShares
+        .filter { it.monkId == monkId && it.active && now - it.updatedAt < LIVE_FRESH_MS }
+        .maxByOrNull { it.updatedAt } ?: return null
+    if (isAdmin) return live
+    return when (m.visibility) {
+        Visibility.EXACT -> live
+        Visibility.HIDDEN -> null
+        Visibility.APPROXIMATE -> live.copy(lat = approx(live.lat), lng = approx(live.lng))
+    }
+}
+
+fun AppData.myLiveShare(): LiveShare? = myLiveShareId?.let { id -> liveShares.firstOrNull { it.id == id && it.active } }
+
+// ---------- Trip planner: Sangh near a stop or route ----------
+
+const val TRIP_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000L
+
+/** A Sangh's best known position, with the group's privacy setting applied. */
+data class SanghPoint(val monk: Monk, val lat: Double, val lng: Double, val whenMs: Long, val live: Boolean, val place: String, val headingTo: String)
+
+fun AppData.sanghPoint(m: Monk, now: Long = System.currentTimeMillis()): SanghPoint? {
+    liveFor(m.id, now)?.let { return SanghPoint(m, it.lat, it.lng, it.updatedAt, true, "", "") }
+    val s = latestVerified(m.id) ?: return null
+    if (now - s.reportedAt > TRIP_MAX_AGE_MS) return null
+    return SanghPoint(m, s.lat, s.lng, s.reportedAt, false, s.place, s.headingTo)
+}
+
+fun AppData.allSanghPoints(): List<SanghPoint> = visibleMonks().mapNotNull { sanghPoint(it) }
+
+/** Distance in km from a point to a straight segment (flat-earth approximation, fine at yatra scale). */
+fun distToSegmentKm(pLat: Double, pLng: Double, aLat: Double, aLng: Double, bLat: Double, bLng: Double): Double {
+    val k = Math.cos(Math.toRadians((aLat + bLat) / 2))
+    val ax = aLng * k; val ay = aLat; val bx = bLng * k; val by = bLat; val px = pLng * k; val py = pLat
+    val dx = bx - ax; val dy = by - ay
+    val len2 = dx * dx + dy * dy
+    val t = if (len2 == 0.0) 0.0 else (((px - ax) * dx + (py - ay) * dy) / len2).coerceIn(0.0, 1.0)
+    return distanceKm(pLat, pLng, ay + t * dy, (ax + t * dx) / k)
+}
+
+data class SanghNear(val point: SanghPoint, val km: Double)
+
+fun List<SanghPoint>.near(lat: Double, lng: Double, radiusKm: Double): List<SanghNear> =
+    map { SanghNear(it, distanceKm(lat, lng, it.lat, it.lng)) }.filter { it.km <= radiusKm }.sortedBy { it.km }
+
+fun List<SanghPoint>.alongRoute(route: List<Pair<Double, Double>>, radiusKm: Double): List<SanghNear> {
+    if (route.isEmpty()) return emptyList()
+    return map { sp ->
+        val km = if (route.size == 1) distanceKm(route[0].first, route[0].second, sp.lat, sp.lng)
+        else route.zipWithNext().minOf { (a, b) -> distToSegmentKm(sp.lat, sp.lng, a.first, a.second, b.first, b.second) }
+        SanghNear(sp, km)
+    }.filter { it.km <= radiusKm }.sortedBy { it.km }
 }

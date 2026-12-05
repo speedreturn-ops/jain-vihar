@@ -97,6 +97,7 @@ fun AppNav() {
     Box(Modifier.fillMaxSize()) {
         MainShell()
         UpdatePrompt()
+        if (!showSplash) com.jainvihar.app.ui.components.BatteryPrompt()
         AnimatedVisibility(visible = showSplash, enter = EnterTransition.None, exit = fadeOut(tween(600))) {
             SplashScreen(onDismiss = { showSplash = false })
         }

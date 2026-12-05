@@ -115,6 +115,7 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
     var focus by remember { mutableStateOf<GeoPoint?>(null) }
     var pendingCameraUri by rememberSaveable { mutableStateOf<String?>(null) }
     var agreed by rememberSaveable { mutableStateOf(false) }
+    var walking by rememberSaveable { mutableStateOf(false) }
     var lastSuggested by rememberSaveable { mutableStateOf("") }
 
     // Start the map near the monk's last known position, if any.
@@ -185,6 +186,8 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
         }
     }
 
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     fun submit() {
         val la = lat
         val ln = lng
@@ -195,6 +198,7 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
             place.isBlank() -> "Enter the village / place name"
             reporter.isBlank() -> "Enter your name"
             !agreed -> "Please tick the confirmation box"
+            walking && !hasLocationPermission(context) -> "Allow location access to share your live location"
             else -> null
         }
         if (error != null || la == null || ln == null) {
@@ -202,13 +206,17 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
             return
         }
         if (data.userName.isBlank()) Repo.setUserName(reporter)
-        Repo.reportSighting(
+        val reportedMonkId = Repo.reportSighting(
             existingMonkId = if (isNew) null else monkId,
             newMonk = if (isNew) Repo.NewMonk(name, title, samuday, sect, thana.toIntOrNull() ?: 1) else null,
             lat = la, lng = ln,
             place = place, headingTo = headingTo, note = note,
             photoPath = photoPath, reporter = reporter,
         )
+        if (walking && hasLocationPermission(context)) {
+            Repo.startLive(reportedMonkId, reporter, la, ln)
+            com.jainvihar.app.live.LiveShareService.start(context)
+        }
         Toast.makeText(context, "Thank you! Report sent for verification.", Toast.LENGTH_LONG).show()
         onSubmitted()
     }
@@ -379,6 +387,24 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
                     label = { Text(tr("Your name *")) },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
                 )
+            }
+
+            SectionCard {
+                Text(tr("Are you walking with them?"), style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.FilterChip(selected = !walking, onClick = { walking = false }, label = { Text(tr("I only saw them")) })
+                    Spacer(Modifier.width(8.dp))
+                    androidx.compose.material3.FilterChip(selected = walking, onClick = {
+                        walking = true
+                        if (android.os.Build.VERSION.SDK_INT >= 33) notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    }, label = { Text(tr("I am walking with them")) })
+                }
+                if (walking) {
+                    Text(
+                        tr("Your live location will be shared on the map so devotees can reach the Vihar. The app asks every hour if the Vihar is still on. You can stop any time."),
+                        style = MaterialTheme.typography.bodySmall, color = Muted,
+                    )
+                }
             }
 
             Row(verticalAlignment = Alignment.Top) {

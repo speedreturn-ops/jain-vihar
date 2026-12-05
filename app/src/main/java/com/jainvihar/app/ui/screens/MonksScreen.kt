@@ -2,6 +2,16 @@
 
 package com.jainvihar.app.ui.screens
 
+import com.jainvihar.app.ui.theme.PendingGrey
+import com.jainvihar.app.ui.theme.VerifiedSoft
+import com.jainvihar.app.ui.theme.VerifiedGreen
+import com.jainvihar.app.data.liveFor
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.filled.Directions
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import com.jainvihar.app.ui.tr
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -182,47 +192,79 @@ fun MonksScreen(onOpenMonk: (String) -> Unit, onReport: () -> Unit) {
 
 @Composable
 private fun MonkCard(m: Monk, s: Sighting?, isVerified: Boolean, km: Double?, onClick: () -> Unit) {
+    val data by Repo.data.collectAsState()
+    val live = data.liveFor(m.id)
+    val context = LocalContext.current
+    val accent = when {
+        live != null -> VerifiedGreen
+        isVerified -> MaterialTheme.colorScheme.primary
+        else -> PendingGrey
+    }
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(m.displayName, style = MaterialTheme.typography.titleMedium)
-                    val meta = listOfNotNull(
-                        m.samuday.takeIf { it.isNotBlank() },
-                        m.sect.takeIf { it.isNotBlank() },
-                        "Thana ${m.thana}",
-                    ).joinToString(" · ")
-                    Text(meta, style = MaterialTheme.typography.bodySmall, color = Muted)
-                }
-                StatusChip(if (isVerified) Status.VERIFIED else Status.PENDING)
-            }
-            if (s != null) {
+        Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+            Box(Modifier.width(6.dp).fillMaxHeight().background(accent))
+            Column(Modifier.padding(16.dp).weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Place, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        s.place + (km?.let { " · ${formatKm(it)} away" } ?: ""),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(m.displayName, style = MaterialTheme.typography.titleMedium)
+                        val meta = listOfNotNull(
+                            m.samuday.takeIf { it.isNotBlank() },
+                            m.sect.takeIf { it.isNotBlank() },
+                            "Thana ${m.thana}",
+                        ).joinToString(" · ")
+                        Text(meta, style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
+                    if (live != null) {
+                        Text(
+                            "● " + tr("Live"),
+                            style = MaterialTheme.typography.labelMedium, color = VerifiedGreen,
+                            modifier = Modifier.clip(RoundedCornerShape(50)).background(VerifiedSoft).padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    } else {
+                        StatusChip(if (isVerified) Status.VERIFIED else Status.PENDING)
+                    }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Schedule, null, Modifier.size(16.dp), tint = Muted)
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        timeAgo(s.reportedAt) +
-                            (if (s.headingTo.isNotBlank()) " · heading to ${s.headingTo}" else "") +
-                            (if (s.isStale()) " · old report" else ""),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Muted,
-                    )
+                if (s != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Place, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            s.place + (km?.let { " · ${formatKm(it)} away" } ?: ""),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Schedule, null, Modifier.size(16.dp), tint = Muted)
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            timeAgo(s.reportedAt) +
+                                (if (s.headingTo.isNotBlank()) " · heading to ${s.headingTo}" else "") +
+                                (if (s.isStale()) " · old report" else ""),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Muted,
+                        )
+                    }
+                    val to = live?.let { it.lat to it.lng } ?: (s.lat to s.lng)
+                    androidx.compose.material3.FilledTonalButton(
+                        onClick = {
+                            Repo.recordMonkDirections()
+                            com.jainvihar.app.ui.components.openDirections(context, to.first, to.second, m.displayName)
+                        },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                    ) {
+                        Icon(Icons.Filled.Directions, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(tr("Directions"))
+                    }
+                } else if (m.visibility == Visibility.HIDDEN) {
+                    Text(tr("Location hidden for privacy"), style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
-            } else if (m.visibility == Visibility.HIDDEN) {
-                Text(tr("Location hidden for privacy"), style = MaterialTheme.typography.bodySmall, color = Muted)
             }
         }
     }

@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -121,6 +122,41 @@ fun CloudStatusCard() {
         Text(status, style = MaterialTheme.typography.bodyMedium, color = Muted)
         Text(
             tr("Reports, Tirths and Seva requests are shared with other users. Your bookings, follows and settings stay on this phone."),
+            style = MaterialTheme.typography.bodySmall, color = Muted,
+        )
+    }
+}
+
+/** Background running: needed for alerts and live sharing on phones that stop apps to save battery. */
+@Composable
+fun BackgroundCard() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var ok by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.jainvihar.app.ui.components.isBatteryUnrestricted(context)) }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(owner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) ok = com.jainvihar.app.ui.components.isBatteryUnrestricted(context)
+        }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    SectionCard {
+        Text(tr("Background running"), style = MaterialTheme.typography.titleMedium)
+        Text(
+            if (ok) tr("Allowed ✓ Alerts and live sharing keep working with the screen off.")
+            else tr("Not allowed. Android may stop Jain Vihar to save battery, so alerts and live sharing can fail."),
+            style = MaterialTheme.typography.bodyMedium, color = if (ok) com.jainvihar.app.ui.theme.VerifiedGreen else Muted,
+        )
+        if (!ok) {
+            androidx.compose.material3.Button(onClick = { com.jainvihar.app.ui.components.requestBatteryUnrestricted(context) }) {
+                Text(tr("Allow background running"))
+            }
+        }
+        androidx.compose.material3.OutlinedButton(onClick = { com.jainvihar.app.ui.components.openBatterySettings(context) }) {
+            Text(tr("Open battery settings"))
+        }
+        Text(
+            tr("On Xiaomi, Oppo, Vivo and Samsung phones also switch on Autostart / Allow background activity for Jain Vihar in the phone's app settings."),
             style = MaterialTheme.typography.bodySmall, color = Muted,
         )
     }

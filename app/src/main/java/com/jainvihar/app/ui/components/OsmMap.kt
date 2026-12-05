@@ -25,7 +25,7 @@ import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
 
-enum class PinKind { MONK_VERIFIED, MONK_PENDING, TIRTH, ME }
+enum class PinKind { MONK_VERIFIED, MONK_PENDING, TIRTH, ME, LIVE }
 
 data class MapPin(
     val key: String,
@@ -63,6 +63,7 @@ fun OsmMap(
             PinKind.MONK_PENDING to ContextCompat.getDrawable(context, R.drawable.pin_pending),
             PinKind.TIRTH to ContextCompat.getDrawable(context, R.drawable.pin_tirth),
             PinKind.ME to ContextCompat.getDrawable(context, R.drawable.pin_me),
+            PinKind.LIVE to ContextCompat.getDrawable(context, R.drawable.pin_live),
         )
     }
 
@@ -134,11 +135,7 @@ fun OsmMap(
                 val marker = Marker(mv)
                 marker.position = GeoPoint(p.lat, p.lng)
                 icons[p.kind]?.let { marker.icon = it }
-                if (p.kind == PinKind.ME) {
-                    marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                } else {
-                    marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                }
+                marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                 val cb = p.onClick
                 marker.setOnMarkerClickListener { _, _ ->
                     cb?.invoke()
