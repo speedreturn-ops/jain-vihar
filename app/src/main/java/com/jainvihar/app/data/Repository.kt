@@ -70,6 +70,7 @@ object Repo {
         }
         var out = if (monks == d.monks) d else d.copy(monks = monks)
         // Remove demo data left by older versions.
+        if (out.tirths.any { it.id in SeedData.OLD_TIRTH_IDS }) out = out.copy(tirths = out.tirths.filterNot { it.id in SeedData.OLD_TIRTH_IDS })
         val demoIds = out.monks.filter { it.isSample }.map { it.id }.toSet()
         if (demoIds.isNotEmpty() || out.sightings.any { it.isSample } || out.seva.any { it.isSample }) {
             out = out.copy(

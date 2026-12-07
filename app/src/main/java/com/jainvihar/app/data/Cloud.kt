@@ -140,7 +140,7 @@ object Cloud {
         started = true
         try {
             db = FirebaseFirestore.getInstance()
-            val seedTirths = SeedData.create().tirths.map { it.id }.toSet()
+            val seedTirths = SeedData.OLD_TIRTH_IDS
             kinds = listOf(
                 Kind("monks", Monk.serializer(), { it.id }, { it.monks }, { d, l -> d.copy(monks = l) }, { it.isSample }),
                 Kind("sightings", Sighting.serializer(), { it.id }, { it.sightings }, { d, l -> d.copy(sightings = l) },
