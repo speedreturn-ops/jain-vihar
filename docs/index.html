@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jain Vihar – Admin</title>
+<style>
+:root{--saffron:#B5651D;--cream:#FFF8EC;--ink:#2B2118;--muted:#7a6a5a;--ok:#2E7D32;--bad:#B3261E;--card:#fff;--line:#e6d8c3}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--cream);color:var(--ink)}
+header{background:var(--saffron);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;flex:1}
+#status{font-size:13px;opacity:.9}
+nav{display:flex;gap:6px;padding:10px 20px 0;flex-wrap:wrap;border-bottom:1px solid var(--line);background:#fff}
+nav button{border:0;background:none;padding:10px 14px;font:inherit;cursor:pointer;border-bottom:3px solid transparent;color:var(--muted)}
+nav button.on{color:var(--saffron);border-color:var(--saffron);font-weight:600}
+main{max-width:980px;margin:0 auto;padding:18px 20px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.card h3{margin:0 0 4px;font-size:16px}
+.muted{color:var(--muted);font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1;min-width:180px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 3px}
+input,textarea,select{width:100%;padding:8px 10px;border:1px solid #cdbca3;border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:70px}
+button.btn{border:0;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer;background:var(--saffron);color:#fff}
+button.btn.ok{background:var(--ok)} button.btn.bad{background:var(--bad)} button.btn.ghost{background:#fff;color:var(--saffron);border:1px solid var(--saffron)}
+.chips{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:6px}
+.chips label{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:14px}
+.chips input{width:auto}
+.badge{display:inline-block;background:var(--bad);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:5px}
+.tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;background:#eee}
+.tag.VERIFIED{background:#d7f0d9;color:var(--ok)} .tag.PENDING{background:#fdebc8;color:#8a5a00} .tag.REJECTED{background:#f6d5d2;color:var(--bad)}
+img.ph{max-width:240px;max-height:160px;border-radius:8px;margin-top:8px;display:block}
+#gate{max-width:340px;margin:12vh auto;text-align:center}
+.hide{display:none}
+table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;font-size:14px}
+.actions{display:flex;gap:8px;margin-top:10px}
+pre{white-space:pre-wrap;background:#f6efe2;padding:8px;border-radius:8px;font-size:12px}
+</style>
+</head>
+<body>
+<div id="gate" class="card">
+  <h2>Jain Vihar Admin</h2>
+  <p class="muted">Enter the admin PIN</p>
+  <input id="pin" type="password" inputmode="numeric" placeholder="PIN" autofocus>
+  <p><button class="btn" onclick="unlock()">Open</button></p>
+  <p id="gateErr" class="muted"></p>
+</div>
+
+<div id="app" class="hide">
+<header><h1>Jain Vihar – Admin</h1><span id="status">Connecting…</span></header>
+<nav id="tabs"></nav>
+<main id="main"></main>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth, signInAnonymously} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore, collection, doc, setDoc, onSnapshot, getDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const PIN = "1008";
+const app = initializeApp({apiKey:"AIzaSyA6dxTHgrylOYznBg36hq2XAdSA7e4aTEo", projectId:"jain-vihar", appId:"1:220456675432:android:685d5b948486ff7f26b3dd", authDomain:"jain-vihar.firebaseapp.com"});
+const auth = getAuth(app), db = getFirestore(app);
+
+const FAC = {BHOJANSHALA:"Bhojanshala (shuddh aahar)",DHARMSHALA:"Dharmshala (stay)",CHAUKA:"Chauka for Sangh aahar",MEDICAL:"Medical clinic",LIBRARY:"Library",PARKING:"Parking",WATER:"Drinking water",ACCESSIBLE:"Wheelchair access"};
+const KINDS = ["tirths","newtirths","tirthupdates","dhams","sightings","monks","seva"];
+const data = {}; KINDS.forEach(k=>data[k]=new Map());
+const photoCache = new Map();
+let tab = "approvals", editing = null, showReviewed = false, importRows = [];
+
+window.unlock = async () => {
+  if (document.getElementById("pin").value !== PIN) { document.getElementById("gateErr").textContent = "Wrong PIN"; return; }
+  document.getElementById("gate").classList.add("hide");
+  document.getElementById("app").classList.remove("hide");
+  setStatus("Signing in…");
+  try { await signInAnonymously(auth); } catch (e) { setStatus("Sign-in failed: " + e.message + " (see setup note: add this site's domain in Firebase → Authentication → Settings → Authorized domains)"); return; }
+  KINDS.forEach(k => onSnapshot(collection(db, "jainvihar_" + k), snap => {
+    const m = new Map();
+    snap.forEach(d => { try { const o = JSON.parse(d.data().json); m.set(o.id, o); } catch (e) {} });
+    data[k] = m; setStatus("Online · " + new Date().toLocaleTimeString()); render();
+  }, err => setStatus("Error: " + err.message)));
+  render();
+};
+document.getElementById("pin").addEventListener("keydown", e => { if (e.key === "Enter") window.unlock(); });
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function setStatus(t){ $("#status").textContent = t; }
+const arr = k => [...data[k].values()];
+const pend = a => a.filter(x => x.status === "PENDING");
+const ago = t => t ? new Date(t).toLocaleString() : "";
+const rid = () => Math.random().toString(36).slice(2, 14);
+
+async function save(kind, obj) {
+  await setDoc(doc(db, "jainvihar_" + kind, obj.id), {json: JSON.stringify(obj), updatedAt: Date.now()});
+}
+async function loadPhoto(name, imgId) {
+  if (!name) return;
+  name = name.split("/").pop();
+  let b = photoCache.get(name);
+  if (!b) { const s = await getDoc(doc(db, "jainvihar_photos", name)); if (!s.exists()) return; b = s.data().b64; photoCache.set(name, b); }
+  const el = document.getElementById(imgId); if (el) el.src = "data:image/jpeg;base64," + b;
+}
+function photoTag(name) {
+  if (!name) return "";
+  const id = "ph" + rid(); setTimeout(() => loadPhoto(name, id), 0);
+  return `<img class="ph" id="${id}" alt="photo">`;
+}
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(); img.onload = () => {
+      const sc = Math.min(1, 960 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = img.width * sc; c.height = img.height * sc;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      let q = .7, u; do { u = c.toDataURL("image/jpeg", q); q -= .1; } while (u.length * .75 > 600000 && q > .2);
+      res(u.split(",")[1]);
+    }; img.onerror = rej; img.src = URL.createObjectURL(file);
+  });
+}
+async function uploadPhoto(file) {
+  const b64 = await shrink(file), name = rid() + ".jpg";
+  await setDoc(doc(db, "jainvihar_photos", name), {b64}); photoCache.set(name, b64); return name;
+}
+
+/* ---------- tabs ---------- */
+function render() {
+  const n = pendingCount();
+  $("#tabs").innerHTML = [["approvals","Approvals" + (n ? `<span class="badge">${n}</span>` : "")],["add", editing ? "Edit Tirth" : "Add Tirth"],["tirths","All Tirths (" + data.tirths.size + ")"],["import","Bulk import"]]
+    .map(([k,l]) => `<button class="${tab===k?"on":""}" onclick="go('${k}')">${l}</button>`).join("");
+  if (tab === "approvals") renderApprovals(); else if (tab === "add") renderForm(); else if (tab === "tirths") renderTirths(); else renderImport();
+}
+window.go = t => { if (t !== "add") editing = null; tab = t; render(); };
+function pendingCount() { return ["newtirths","tirthupdates","dhams","sightings","seva"].reduce((a,k) => a + pend(arr(k)).length, 0); }
+
+/* ---------- approvals ---------- */
+function renderApprovals() {
+  const m = $("#main"); let h = `<label class="chips"><span><input type="checkbox" ${showReviewed?"checked":""} onchange="showReviewed=this.checked;render()"> Also show already reviewed</span></label>`;
+  const sel = a => (showReviewed ? a : pend(a)).sort((x,y) => (y.submittedAt||y.reportedAt||y.createdAt||0) - (x.submittedAt||x.reportedAt||x.createdAt||0));
+  const sec = (title, list, fn) => { h += `<h2>${title} (${pend(list).length} waiting)</h2>`; const s = sel(list); h += s.length ? s.map(fn).join("") : `<p class="muted">Nothing here.</p>`; };
+
+  sec("New Tirths", arr("newtirths"), n => card(n, `<h3>${esc(n.name)}</h3><div class="muted">${esc(n.city)}, ${esc(n.state)} · ${esc(n.sect)} · by ${esc(n.reporter)} · ${ago(n.submittedAt)}</div>${tirthDetail(n)}${photoTag(n.photoPath)}${mapLink(n)}`, "newtirths"));
+  sec("Tirth updates", arr("tirthupdates"), u => { const t = data.tirths.get(u.tirthId); return card(u, `<h3>Update for ${esc(t ? t.name : u.tirthId)}</h3><div class="muted">by ${esc(u.reporter)} · ${ago(u.submittedAt)}</div><div>Phone: ${esc(u.phone) || "–"}</div><div>Facilities: ${esc((u.facilities||[]).map(f=>FAC[f]||f).join(", ")) || "–"}</div><div>${esc(u.note)}</div>`, "tirthupdates"); });
+  sec("Vihar Dham", arr("dhams"), d => card(d, `<h3>${esc(d.name)}</h3><div class="muted">${esc(d.kind)} · ${esc([d.village,d.city,d.state].filter(Boolean).join(", "))} · by ${esc(d.reporter)} · ${ago(d.submittedAt)}</div><div>Stay: ${d.canStay ? "yes" + (d.capacity ? " (" + d.capacity + ")" : "") : "no"} · Aahar: ${d.canAahar ? "yes" : "no"}</div><div>Contact: ${esc(d.contactName)} ${esc(d.phone)}</div><div>${esc(d.notes)}</div>${photoTag(d.photoPath)}${mapLink(d)}<div class="muted">Call the owner to confirm they agree before approving.</div>`, "dhams"));
+  sec("Sightings (Maharaj Ji / Mata Ji)", arr("sightings"), s => { const mk = data.monks.get(s.monkId); return card(s, `<h3>${esc(mk ? (mk.title + " " + mk.name) : s.monkId)}</h3><div class="muted">${esc(s.place)} → ${esc(s.headingTo)} · by ${esc(s.reporter)} · ${ago(s.reportedAt)}</div><div>${esc(s.note)}</div>${photoTag(s.photoPath)}${mapLink(s)}<div class="muted">Confirmed by ${(s.confirmedBy||[]).length} · disputed by ${(s.disputedBy||[]).length}</div>`, "sightings"); });
+  sec("Seva requests", arr("seva"), s => card(s, `<h3>${esc(s.kind)} – ${esc(s.place)}</h3><div class="muted">by ${esc(s.requester)} · ${esc(s.contactPhone)} · ${ago(s.createdAt)}</div><div>Needed: ${esc(s.neededBy)}</div><div>${esc(s.note)}</div>`, "seva"));
+  m.innerHTML = h;
+}
+const mapLink = o => (o.lat != null && o.lng != null) ? `<div><a target="_blank" href="https://www.google.com/maps?q=${o.lat},${o.lng}">Open on map (${(+o.lat).toFixed(4)}, ${(+o.lng).toFixed(4)})</a></div>` : "";
+const tirthDetail = n => `<div>${esc(n.description)}</div><div class="muted">Facilities: ${esc((n.facilities||[]).map(f=>FAC[f]||f).join(", ")) || "–"} · Phone: ${esc(n.phone) || "–"}</div><div class="muted">Abhishek: ${esc(n.abhishekTime)||"–"} · Darshan: ${esc(n.darshanTime)||"–"} · Bhojan: ${esc(n.bhojanTime)||"–"} · Stay: ${esc(n.stayNote)||"–"}</div>`;
+function card(o, body, kind) {
+  const act = o.status === "PENDING" ? `<div class="actions"><button class="btn ok" onclick="review('${kind}','${o.id}',true)">Approve</button><button class="btn bad" onclick="review('${kind}','${o.id}',false)">Reject</button></div>` : "";
+  return `<div class="card"><span class="tag ${o.status}">${o.status}</span>${body}${act}</div>`;
+}
+
+window.review = async (kind, id, ok) => {
+  const o = data[kind].get(id); if (!o) return;
+  const status = ok ? "VERIFIED" : "REJECTED", now = Date.now();
+  try {
+    if (kind === "newtirths") {
+      if (ok) await save("tirths", {id:"t_"+o.id,name:o.name,city:o.city,state:o.state,lat:o.lat,lng:o.lng,sect:o.sect,description:o.description,facilities:o.facilities,phone:o.phone,lastVerified:now,photoPath:o.photoPath??null,abhishekTime:o.abhishekTime||"",darshanTime:o.darshanTime||"",bhojanTime:o.bhojanTime||"",stayNote:o.stayNote||""});
+      await save(kind, {...o, status});
+    } else if (kind === "tirthupdates") {
+      if (ok) { const t = data.tirths.get(o.tirthId); if (t) await save("tirths", {...t, phone:o.phone || t.phone, facilities:o.facilities, lastVerified:now}); }
+      await save(kind, {...o, status});
+    } else if (kind === "dhams") {
+      await save(kind, {...o, status, lastVerified: ok ? now : (o.lastVerified ?? null)});
+    } else if (kind === "sightings") {
+      await save(kind, {...o, status, reviewedBy:"Web admin"});
+      const mk = data.monks.get(o.monkId);
+      if (mk) {
+        const others = arr("sightings").filter(s => s.monkId === mk.id && s.id !== o.id && s.status !== "REJECTED");
+        if (ok && mk.status !== "VERIFIED") await save("monks", {...mk, status:"VERIFIED"});
+        else if (!ok && mk.status === "PENDING" && !others.length) await save("monks", {...mk, status:"REJECTED"});
+      }
+    } else {
+      await save(kind, {...o, status});
+    }
+  } catch (e) { alert("Failed: " + e.message); }
+};
+
+/* ---------- add / edit ---------- */
+function renderForm() {
+  const t = editing ? data.tirths.get(editing) : null, v = k => esc(t ? (t[k] ?? "") : "");
+  const fac = new Set(t ? t.facilities : ["BHOJANSHALA","DHARMSHALA"]);
+  $("#main").innerHTML = `<div class="card"><h3>${t ? "Edit " + esc(t.name) : "Add a Tirth"}</h3>
+  <p class="muted">Saved Tirths appear on every phone within seconds. Tip: in Google Maps, right-click the place and click the coordinates to copy them, then paste into the location box.</p>
+  <div class="row"><div><label>Tirth name *</label><input id="f_name" value="${v("name")}"></div><div><label>Sangh / Parampara</label><input id="f_sect" value="${v("sect") || (t ? "" : "Digambar")}"></div></div>
+  <div class="row"><div><label>City / village *</label><input id="f_city" value="${v("city")}"></div><div><label>State *</label><input id="f_state" value="${v("state")}"></div></div>
+  <div class="row"><div><label>Location: paste "lat, lng" *</label><input id="f_ll" placeholder="26.6790, 76.9300" value="${t ? t.lat + ", " + t.lng : ""}"></div><div><label>Phone</label><input id="f_phone" value="${v("phone")}"></div></div>
+  <label>Details</label><textarea id="f_desc">${v("description")}</textarea>
+  <label>Facilities</label><div class="chips">${Object.entries(FAC).map(([k,l]) => `<label><input type="checkbox" class="fac" value="${k}" ${fac.has(k)?"checked":""}> ${l}</label>`).join("")}</div>
+  <div class="row"><div><label>Abhishek time</label><input id="f_ab" value="${v("abhishekTime")}" placeholder="6:30 AM"></div><div><label>Mandir darshan</label><input id="f_dar" value="${v("darshanTime")}" placeholder="5 AM – 8 PM"></div><div><label>Bhojanshala timings</label><input id="f_bho" value="${v("bhojanTime")}" placeholder="11 AM – 1 PM, 5 – 6:30 PM"></div></div>
+  <label>Dharmshala / stay details</label><input id="f_stay" value="${v("stayNote")}">
+  <label>Photo (optional)</label><input id="f_photo" type="file" accept="image/*">
+  ${t && t.photoPath ? `<div class="muted">Current photo kept unless you choose a new one.</div>${photoTag(t.photoPath)}` : ""}
+  <div class="actions"><button class="btn" id="saveBtn" onclick="saveTirth()">${t ? "Save changes" : "Add Tirth"}</button>${t ? `<button class="btn ghost" onclick="go('tirths')">Cancel</button>` : ""}</div></div>`;
+}
+function parseLL(s) { const m = String(s).match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/); if (!m) return null; const a = +m[1], b = +m[2]; return (Math.abs(a) <= 90 && Math.abs(b) <= 180) ? [a, b] : null; }
+window.saveTirth = async () => {
+  const g = id => $("#" + id).value.trim(), ll = parseLL(g("f_ll"));
+  if (!g("f_name") || !g("f_city") || !g("f_state")) return alert("Name, city and state are required");
+  if (!ll) return alert("Enter location as: latitude, longitude");
+  const old = editing ? data.tirths.get(editing) : null;
+  if (!old && arr("tirths").some(t => t.name.toLowerCase() === g("f_name").toLowerCase()) && !confirm("A Tirth with this name already exists. Add anyway?")) return;
+  $("#saveBtn").disabled = true;
+  try {
+    let photo = old ? (old.photoPath ?? null) : null; const f = $("#f_photo").files[0]; if (f) photo = await uploadPhoto(f);
+    await save("tirths", {id: old ? old.id : "w_" + rid(), name:g("f_name"), city:g("f_city"), state:g("f_state"), lat:ll[0], lng:ll[1], sect:g("f_sect"), description:g("f_desc"),
+      facilities:[...document.querySelectorAll(".fac:checked")].map(c => c.value), phone:g("f_phone"), lastVerified:Date.now(), photoPath:photo,
+      abhishekTime:g("f_ab"), darshanTime:g("f_dar"), bhojanTime:g("f_bho"), stayNote:g("f_stay")});
+    alert(old ? "Saved." : "Tirth added. It will appear on phones shortly."); editing = null; tab = old ? "tirths" : "add"; render();
+  } catch (e) { alert("Failed: " + e.message); $("#saveBtn").disabled = false; }
+};
+
+/* ---------- list ---------- */
+function renderTirths() {
+  const rows = arr("tirths").sort((a,b) => a.name.localeCompare(b.name));
+  $("#main").innerHTML = `<input id="q" placeholder="Search…" oninput="filterRows()"><div class="card"><table><thead><tr><th>Name</th><th>Place</th><th>Verified</th><th></th></tr></thead><tbody id="rows">${rows.map(t => `<tr data-s="${esc((t.name+" "+t.city+" "+t.state).toLowerCase())}"><td>${esc(t.name)}</td><td>${esc(t.city)}, ${esc(t.state)}</td><td>${t.lastVerified ? "✓" : "–"}</td><td><button class="btn ghost" onclick="editTirth('${t.id}')">Edit</button></td></tr>`).join("") || `<tr><td colspan="4" class="muted">No Tirths yet.</td></tr>`}</tbody></table></div><p class="muted">Deleting is not supported yet, because phones keep their own copy. To hide a wrong entry, edit it instead.</p>`;
+}
+window.filterRows = () => { const q = $("#q").value.toLowerCase(); document.querySelectorAll("#rows tr").forEach(r => r.style.display = (r.dataset.s || "").includes(q) ? "" : "none"); };
+window.editTirth = id => { editing = id; tab = "add"; render(); };
+
+/* ---------- bulk import ---------- */
+function renderImport() {
+  $("#main").innerHTML = `<div class="card"><h3>Bulk import Tirths</h3>
+  <p class="muted">Paste rows from Excel / Google Sheets (with the header row). Columns: <b>name, city, state, lat, lng</b> (required) and optional <b>sect, phone, facilities, abhishek, darshan, bhojan, stay, description</b>. In <i>facilities</i> separate with ; using: ${Object.keys(FAC).join(", ")}.</p>
+  <textarea id="csv" style="min-height:160px" placeholder="name&#9;city&#9;state&#9;lat&#9;lng&#9;facilities"></textarea>
+  <div class="actions"><button class="btn ghost" onclick="previewImport()">Preview</button></div><div id="prev"></div></div>`;
+}
+function parseTable(txt) {
+  const delim = txt.includes("\t") ? "\t" : ","; const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < txt.length; i++) { const c = txt[i];
+    if (q) { if (c === '"') { if (txt[i+1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true; else if (c === delim) { row.push(cur); cur = ""; }
+    else if (c === "\n") { row.push(cur); rows.push(row); row = []; cur = ""; } else if (c !== "\r") cur += c; }
+  if (cur || row.length) { row.push(cur); rows.push(row); } return rows.filter(r => r.some(x => x.trim()));
+}
+window.previewImport = () => {
+  const t = parseTable($("#csv").value); if (t.length < 2) return alert("Paste a header row and at least one data row");
+  const h = t[0].map(x => x.trim().toLowerCase()), ix = n => h.indexOf(n), bad = [];
+  importRows = [];
+  t.slice(1).forEach((r, i) => {
+    const g = n => (ix(n) >= 0 ? (r[ix(n)] || "").trim() : "");
+    const lat = parseFloat(g("lat")), lng = parseFloat(g("lng"));
+    const fac = g("facilities").split(/[;|]/).map(x => x.trim().toUpperCase()).filter(Boolean);
+    if (!g("name") || !g("city") || !g("state") || isNaN(lat) || isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) { bad.push(i + 2); return; }
+    const unk = fac.filter(f => !FAC[f]); if (unk.length) { bad.push(i + 2 + " (unknown facility " + unk.join(",") + ")"); return; }
+    importRows.push({id:"w_" + rid(), name:g("name"), city:g("city"), state:g("state"), lat, lng, sect:g("sect") || "Digambar", description:g("description"), facilities:fac, phone:g("phone"), lastVerified:Date.now(), photoPath:null, abhishekTime:g("abhishek"), darshanTime:g("darshan"), bhojanTime:g("bhojan"), stayNote:g("stay")});
+  });
+  $("#prev").innerHTML = `<p><b>${importRows.length}</b> Tirths ready. ${bad.length ? `<span style="color:var(--bad)">Skipped rows: ${bad.join(", ")}</span>` : ""}</p>
+   <table>${importRows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.city)}, ${esc(r.state)}</td><td>${r.lat}, ${r.lng}</td></tr>`).join("")}</table>
+   ${importRows.length ? `<div class="actions"><button class="btn ok" onclick="runImport()">Import ${importRows.length} Tirths</button></div>` : ""}`;
+};
+window.runImport = async () => {
+  try { for (const r of importRows) await save("tirths", r); alert("Imported " + importRows.length + " Tirths."); importRows = []; tab = "tirths"; render(); }
+  catch (e) { alert("Failed: " + e.message); }
+};
+window.showReviewed = false; Object.defineProperty(window, "showReviewed", {get:()=>showReviewed,set:v=>{showReviewed=v}});
+window.render = render;
+</script>
+</body>
+</html>
