@@ -224,7 +224,7 @@ fun MonkDetailScreen(
                         )
                     }
                 }
-                Text("Thana: ${m.thana}", style = MaterialTheme.typography.bodyMedium)
+                Text("Number in Sangh: ${m.thana}", style = MaterialTheme.typography.bodyMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (target != null && !hidden) {
                         Button(onClick = {

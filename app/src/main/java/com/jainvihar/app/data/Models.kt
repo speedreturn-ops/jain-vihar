@@ -15,17 +15,27 @@ enum class Visibility(val label: String) {
 }
 
 @Serializable
-enum class Facility(val label: String) {
-    BHOJANSHALA("Bhojanshala"),
-    DHARMSHALA("Dharmshala"),
-    UPASHRAY("Upashray"),
+enum class Facility(val label: String, val hidden: Boolean = false) {
+    BHOJANSHALA("Bhojanshala (shuddh aahar)"),
+    DHARMSHALA("Dharmshala (stay)"),
+    CHAUKA("Chauka for Sangh aahar"),
     MEDICAL("Medical clinic"),
     LIBRARY("Library"),
-    AYAMBIL("Ayambil shala"),
+    // Not used in the Digambar tradition. Kept only so older saved data still loads; never shown.
+    UPASHRAY("Upashray", hidden = true),
+    AYAMBIL("Ayambil shala", hidden = true),
     PARKING("Parking"),
     WATER("Drinking water"),
     ACCESSIBLE("Wheelchair access"),
+    ;
+
+    companion object {
+        /** Facilities people can pick and see. */
+        val shown: List<Facility> get() = values().filter { !it.hidden }
+    }
 }
+
+val Tirth.shownFacilities: List<Facility> get() = facilities.filter { !it.hidden }
 
 @Serializable
 enum class SevaKind(val label: String) {
@@ -33,7 +43,7 @@ enum class SevaKind(val label: String) {
     AAHAR("Aahar / Gochari"),
     VIHAR_SEVAK("Vihar sevak / escort"),
     MEDICAL("Medical help"),
-    STAY("Upashray / stay"),
+    STAY("Stay for Sangh"),
     OTHER("Other"),
 }
 
@@ -98,6 +108,10 @@ data class Tirth(
     val lastVerified: Long? = null,
     /** Photo of the Tirth (local file path). */
     val photoPath: String? = null,
+    val abhishekTime: String = "",
+    val darshanTime: String = "",
+    val bhojanTime: String = "",
+    val stayNote: String = "",
 )
 
 /** A new Tirth suggested by a user. It joins the directory once an admin approves it. */
@@ -114,6 +128,10 @@ data class NewTirth(
     val facilities: List<Facility> = emptyList(),
     val phone: String = "",
     val photoPath: String? = null,
+    val abhishekTime: String = "",
+    val darshanTime: String = "",
+    val bhojanTime: String = "",
+    val stayNote: String = "",
     val reporter: String,
     val submittedAt: Long,
     val status: Status = Status.PENDING,

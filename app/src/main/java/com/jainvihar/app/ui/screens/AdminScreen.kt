@@ -153,7 +153,7 @@ private fun SightingReviewCard(s: Sighting) {
         Text(m?.displayName ?: "Unknown", style = MaterialTheme.typography.titleMedium)
         if (isNewMonk && m != null) {
             Text(
-                "New entry · ${listOf(m.samuday, m.sect).filter { it.isNotBlank() }.joinToString(" · ")} · Thana ${m.thana}",
+                "New entry · ${listOf(m.samuday, m.sect).filter { it.isNotBlank() }.joinToString(" · ")} · ${m.thana} in Sangh",
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary,
             )
         }
@@ -231,8 +231,10 @@ private fun NewTirthReviewCard(n: NewTirth) {
         Text("${n.city}, ${n.state}${if (n.sect.isNotBlank()) " · ${n.sect}" else ""}", style = MaterialTheme.typography.bodyLarge)
         Text("${String.format(Locale.US, "%.5f", n.lat)}, ${String.format(Locale.US, "%.5f", n.lng)}", style = MaterialTheme.typography.bodySmall, color = Muted)
         if (n.phone.isNotBlank()) Text(n.phone, style = MaterialTheme.typography.bodyMedium)
-        if (n.facilities.isNotEmpty()) Text(n.facilities.joinToString { it.label }, style = MaterialTheme.typography.bodySmall)
+        if (n.facilities.isNotEmpty()) Text(n.facilities.filter { !it.hidden }.joinToString { it.label }, style = MaterialTheme.typography.bodySmall)
         if (n.description.isNotBlank()) Text(n.description, style = MaterialTheme.typography.bodyMedium)
+        listOf("Abhishek" to n.abhishekTime, "Darshan" to n.darshanTime, "Bhojanshala" to n.bhojanTime, "Stay" to n.stayNote)
+            .filter { it.second.isNotBlank() }.forEach { Text("${it.first}: ${it.second}", style = MaterialTheme.typography.bodySmall) }
         n.photoPath?.let { p ->
             AsyncImage(model = File(p), contentDescription = "Tirth photo", contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(12.dp)))

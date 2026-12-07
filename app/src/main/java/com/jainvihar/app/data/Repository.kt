@@ -245,6 +245,7 @@ object Repo {
             id = "t_" + n.id, name = n.name, city = n.city, state = n.state, lat = n.lat, lng = n.lng,
             sect = n.sect, description = n.description, facilities = n.facilities, phone = n.phone,
             lastVerified = System.currentTimeMillis(), photoPath = n.photoPath,
+            abhishekTime = n.abhishekTime, darshanTime = n.darshanTime, bhojanTime = n.bhojanTime, stayNote = n.stayNote,
         ) else d.tirths
         d.copy(newTirths = list, tirths = tirths)
     }

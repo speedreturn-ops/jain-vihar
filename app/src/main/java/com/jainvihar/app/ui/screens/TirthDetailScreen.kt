@@ -148,9 +148,20 @@ fun TirthDetailScreen(tirthId: String, onBack: () -> Unit, onSuggest: () -> Unit
                 }
             }
 
+            if (listOf(t.abhishekTime, t.darshanTime, t.bhojanTime, t.stayNote).any { it.isNotBlank() }) {
+                SectionCard {
+                    Text(tr("Timings and stay"), style = MaterialTheme.typography.titleMedium)
+                    if (t.abhishekTime.isNotBlank()) TimingRow("Abhishek", t.abhishekTime)
+                    if (t.darshanTime.isNotBlank()) TimingRow("Mandir darshan", t.darshanTime)
+                    if (t.bhojanTime.isNotBlank()) TimingRow("Bhojanshala", t.bhojanTime)
+                    if (t.stayNote.isNotBlank()) TimingRow("Dharmshala", t.stayNote)
+                    Text(tr("Timings can change. Please call the Tirth office to confirm."), style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+            }
+
             SectionCard {
                 Text(tr("Facilities"), style = MaterialTheme.typography.titleMedium)
-                Facility.entries.forEach { f ->
+                Facility.shown.forEach { f ->
                     val has = f in t.facilities
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.alpha(if (has) 1f else 0.4f)) {
                         FacilityBadge(f, size = 34)
@@ -289,4 +300,12 @@ private fun BookingDialog(t: Tirth, onDismiss: () -> Unit) {
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
+}
+
+@Composable
+private fun TimingRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Text(tr(label), style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.width(110.dp))
+        Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+    }
 }

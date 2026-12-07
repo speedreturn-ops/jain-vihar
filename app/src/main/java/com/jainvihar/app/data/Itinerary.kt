@@ -85,8 +85,8 @@ fun bestOrder(start: Pair<Double, Double>?, stops: List<PlanStop>): List<PlanSto
     return if (origin != null) path.drop(1) else path
 }
 
-private fun hasStay(t: Tirth) = Facility.DHARMSHALA in t.facilities || Facility.UPASHRAY in t.facilities
-private fun hasFood(t: Tirth) = Facility.BHOJANSHALA in t.facilities || Facility.AYAMBIL in t.facilities
+private fun hasStay(t: Tirth) = Facility.DHARMSHALA in t.facilities
+private fun hasFood(t: Tirth) = Facility.BHOJANSHALA in t.facilities || Facility.CHAUKA in t.facilities
 
 private fun nearestTirth(all: List<Tirth>, lat: Double, lng: Double, maxKm: Double, ok: (Tirth) -> Boolean): Pair<Tirth, Double>? =
     all.filter(ok).map { it to distanceKm(lat, lng, it.lat, it.lng) }.filter { it.second <= maxKm }.minByOrNull { it.second }
@@ -128,12 +128,12 @@ fun buildItinerary(
                 nightAt = t.name
                 title = "Night stay: ${t.name}"
                 val food = if (hasFood(t)) "Dinner at the Bhojanshala." else "Dinner in ${t.city}."
-                detail = (if (km > 1) "About ${"%.0f".format(Locale.US, km)} km from where you stop. " else "") + "Dharmshala / Upashray available. $food Please book in advance."
+                detail = (if (km > 1) "About ${"%.0f".format(Locale.US, km)} km from where you stop. " else "") + "Dharmshala available. $food Please book in advance."
             } else {
                 val near = nearestName(allTirths, at.first, at.second)
                 nightAt = "near $near"
                 title = "Night stay: a town near $near"
-                detail = "No Jain Dharmshala found close by in the app. Ask the local sangh, or book a hotel with pure-veg food. Dinner there."
+                detail = "No Dharmshala found close by in the app. Ask the local sangh, or book a hotel with pure-veg food. Dinner there."
             }
             events += ItinEvent(maxOf(clock, 18 * 60), EventKind.DINNER_STAY, title, detail, stayTirth?.first?.id)
         } else {
@@ -152,7 +152,7 @@ fun buildItinerary(
         val food = nearestTirth(allTirths, at.first, at.second, 30.0) { hasFood(it) }
         if (food != null) {
             val (t, km) = food
-            events += ItinEvent(clock, EventKind.LUNCH, "Lunch: ${t.name}", (if (km > 1) "About ${"%.0f".format(Locale.US, km)} km off your route. " else "") + "Bhojanshala / Ayambil available. Call ahead to confirm timings.", t.id)
+            events += ItinEvent(clock, EventKind.LUNCH, "Lunch: ${t.name}", (if (km > 1) "About ${"%.0f".format(Locale.US, km)} km off your route. " else "") + "Bhojanshala available. Call ahead to confirm timings.", t.id)
         } else {
             events += ItinEvent(clock, EventKind.LUNCH, "Lunch break", "No Jain Bhojanshala found nearby in the app. Look for a pure-veg restaurant or ask the local sangh.")
         }

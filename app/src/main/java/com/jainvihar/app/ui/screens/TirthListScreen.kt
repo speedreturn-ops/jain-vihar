@@ -2,6 +2,7 @@
 
 package com.jainvihar.app.ui.screens
 
+import com.jainvihar.app.data.shownFacilities
 import androidx.compose.foundation.layout.height
 import com.jainvihar.app.ui.tr
 import android.widget.Toast
@@ -181,7 +182,7 @@ fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAd
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(Facility.entries.toList()) { f ->
+                    items(Facility.shown) { f ->
                         FilterChip(
                             selected = facility == f,
                             onClick = { facilityName = if (facility == f) null else f.name },
@@ -266,9 +267,9 @@ private fun TirthCard(
                     )
                 }
             }
-            if (t.facilities.isNotEmpty()) {
+            if (t.shownFacilities.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    t.facilities.take(7).forEach { FacilityBadge(it, size = 28) }
+                    t.shownFacilities.take(7).forEach { FacilityBadge(it, size = 28) }
                 }
             }
         }

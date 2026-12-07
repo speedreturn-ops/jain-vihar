@@ -1,5 +1,6 @@
 package com.jainvihar.app.ui.components
 
+import com.jainvihar.app.data.shownFacilities
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -17,7 +18,7 @@ fun mapLink(lat: Double, lng: Double): String =
 /** A tidy, forward-friendly message for WhatsApp / SMS that always says whether it is verified. */
 fun sightingShareText(m: Monk, s: Sighting): String = buildString {
     append("🙏 Jai Jinendra\n")
-    append("${m.displayName} (Thana ${m.thana})\n")
+    append("${m.displayName} (${m.thana} in Sangh)\n")
     append("📍 ${s.place}\n")
     if (s.headingTo.isNotBlank()) append("➡️ Heading to ${s.headingTo}\n")
     append("🕒 ${timeAgo(s.reportedAt)}\n")
@@ -29,7 +30,7 @@ fun sightingShareText(m: Monk, s: Sighting): String = buildString {
 fun tirthShareText(t: Tirth): String = buildString {
     append("🙏 ${t.name}\n")
     append("${t.city}, ${t.state}\n")
-    if (t.facilities.isNotEmpty()) append("Facilities: ${t.facilities.joinToString { it.label }}\n")
+    if (t.shownFacilities.isNotEmpty()) append("Facilities: ${t.shownFacilities.joinToString { it.label }}\n")
     if (t.phone.isNotBlank()) append("Office: ${t.phone}\n")
     append(mapLink(t.lat, t.lng)).append('\n')
     append("Shared via Jain Vihar app.")

@@ -53,7 +53,7 @@ fun SuggestUpdateScreen(tirthId: String, onBack: () -> Unit) {
     }
 
     var phone by rememberSaveable { mutableStateOf(t.phone) }
-    val selected = remember { mutableStateOf(t.facilities.toSet()) }
+    val selected = remember { mutableStateOf(t.facilities.filter { !it.hidden }.toSet()) }
     var note by rememberSaveable { mutableStateOf("") }
     var reporter by rememberSaveable { mutableStateOf(data.userName) }
 
@@ -73,7 +73,7 @@ fun SuggestUpdateScreen(tirthId: String, onBack: () -> Unit) {
             }
             SectionCard {
                 Text(tr("Facilities available"), style = MaterialTheme.typography.titleMedium)
-                Facility.entries.forEach { f ->
+                Facility.shown.forEach { f ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         FacilityBadge(f, size = 30)
                         Spacer(Modifier.width(12.dp))
@@ -108,7 +108,7 @@ fun SuggestUpdateScreen(tirthId: String, onBack: () -> Unit) {
                     if (data.userName.isBlank()) Repo.setUserName(reporter)
                     Repo.submitTirthUpdate(
                         tirthId, phone,
-                        Facility.entries.filter { it in selected.value },
+                        Facility.shown.filter { it in selected.value },
                         note, reporter,
                     )
                     Toast.makeText(context, "Thank you! Sent for verification.", Toast.LENGTH_LONG).show()

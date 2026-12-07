@@ -84,6 +84,7 @@ fun facilityIcon(f: Facility): ImageVector = when (f) {
     Facility.BHOJANSHALA -> Icons.Filled.Restaurant
     Facility.DHARMSHALA -> Icons.Filled.Hotel
     Facility.UPASHRAY -> Icons.Filled.SelfImprovement
+    Facility.CHAUKA -> Icons.Filled.RiceBowl
     Facility.MEDICAL -> Icons.Filled.LocalHospital
     Facility.LIBRARY -> Icons.Filled.LocalLibrary
     Facility.AYAMBIL -> Icons.Filled.RiceBowl

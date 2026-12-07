@@ -84,7 +84,7 @@ import java.util.Locale
 
 private const val NEW_MONK = "__new__"
 private val titles = listOf("Maharaj Ji", "Mata Ji", "Acharya Shree", "Aryika Mata Ji")
-private val sects = listOf("Shwetambar", "Digambar", "Sthanakvasi", "Terapanthi")
+private val sects = listOf("Bispanth", "Terapanth", "Taranpanth")
 
 @Composable
 fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: () -> Unit) {
@@ -274,7 +274,7 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
                     )
                     OutlinedTextField(
                         value = samuday, onValueChange = { samuday = it },
-                        label = { Text(tr("Samuday / Gachchh (optional)")) },
+                        label = { Text(tr("Sangh / Parampara (optional)")) },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
                     )
                     Text(tr("Sampraday"), style = MaterialTheme.typography.labelLarge, color = Muted)
@@ -285,7 +285,7 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
                     }
                     OutlinedTextField(
                         value = thana, onValueChange = { v -> thana = v.filter { it.isDigit() }.take(3) },
-                        label = { Text(tr("Thana (number in group)")) },
+                        label = { Text(tr("Number of members in the Sangh")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
                     )

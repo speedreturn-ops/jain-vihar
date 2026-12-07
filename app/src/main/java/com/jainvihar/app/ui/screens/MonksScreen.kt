@@ -151,7 +151,7 @@ fun MonksScreen(onOpenMonk: (String) -> Unit, onReport: () -> Unit) {
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(tr("Search name, samuday, sect")) },
+                    placeholder = { Text(tr("Search name, sangh, parampara")) },
                     leadingIcon = { Icon(Icons.Filled.Search, null) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
@@ -216,7 +216,7 @@ private fun MonkCard(m: Monk, s: Sighting?, isVerified: Boolean, km: Double?, on
                         val meta = listOfNotNull(
                             m.samuday.takeIf { it.isNotBlank() },
                             m.sect.takeIf { it.isNotBlank() },
-                            "Thana ${m.thana}",
+                            "${m.thana} in Sangh",
                         ).joinToString(" · ")
                         Text(meta, style = MaterialTheme.typography.bodySmall, color = Muted)
                     }

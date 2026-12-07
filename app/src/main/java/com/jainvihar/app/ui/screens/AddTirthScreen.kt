@@ -75,6 +75,10 @@ fun AddTirthScreen(onBack: () -> Unit) {
     var city by rememberSaveable { mutableStateOf("") }
     var state by rememberSaveable { mutableStateOf("") }
     var sect by rememberSaveable { mutableStateOf("") }
+    var abhishek by rememberSaveable { mutableStateOf("") }
+    var darshan by rememberSaveable { mutableStateOf("") }
+    var bhojan by rememberSaveable { mutableStateOf("") }
+    var stayNote by rememberSaveable { mutableStateOf("") }
     var phone by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var latText by rememberSaveable { mutableStateOf("") }
@@ -144,6 +148,7 @@ fun AddTirthScreen(onBack: () -> Unit) {
             NewTirth(
                 id = UUID.randomUUID().toString().take(12), name = name.trim(), city = city.trim(), state = state.trim(),
                 lat = la, lng = ln, sect = sect.trim(), description = description.trim(),
+                abhishekTime = abhishek.trim(), darshanTime = darshan.trim(), bhojanTime = bhojan.trim(), stayNote = stayNote.trim(),
                 facilities = facilities.value.toList(), phone = phone.trim(), photoPath = photoPath,
                 reporter = reporter.trim(), submittedAt = System.currentTimeMillis(),
             ),
@@ -161,12 +166,21 @@ fun AddTirthScreen(onBack: () -> Unit) {
                 OutlinedTextField(name, { name = it }, label = { Text(tr("Tirth name *")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(city, { city = it }, label = { Text(tr("City / village *")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(state, { state = it }, label = { Text(tr("State *")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(sect, { sect = it }, label = { Text(tr("Sampraday (optional)")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(sect, { sect = it }, label = { Text(tr("Parampara / Panth (optional)")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(
                     phone, { phone = it }, label = { Text(tr("Office contact")) }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 )
                 OutlinedTextField(description, { description = it }, label = { Text(tr("Details (optional)")) }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+            }
+
+            SectionCard {
+                Text(tr("Timings and stay"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Add what you know. Others can correct it later."), style = MaterialTheme.typography.bodySmall, color = Muted)
+                OutlinedTextField(abhishek, { abhishek = it }, label = { Text(tr("Abhishek time")) }, placeholder = { Text("e.g. 6:30 am, daily") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(darshan, { darshan = it }, label = { Text(tr("Mandir darshan timings")) }, placeholder = { Text("e.g. 5 am – 12 pm, 4 pm – 8 pm") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(bhojan, { bhojan = it }, label = { Text(tr("Bhojanshala timings")) }, placeholder = { Text("e.g. Lunch 11 – 1, Dinner 5 – 6") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(stayNote, { stayNote = it }, label = { Text(tr("Dharmshala: rooms, charges, booking")) }, modifier = Modifier.fillMaxWidth(), minLines = 2)
             }
 
             SectionCard {
@@ -196,7 +210,7 @@ fun AddTirthScreen(onBack: () -> Unit) {
             SectionCard {
                 Text(tr("Facilities"), style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Facility.values().forEach { f ->
+                    Facility.shown.forEach { f ->
                         val on = f in facilities.value
                         FilterChip(
                             selected = on,
