@@ -69,6 +69,7 @@ import com.jainvihar.app.data.Sighting
 import com.jainvihar.app.data.Status
 import com.jainvihar.app.data.Visibility
 import com.jainvihar.app.data.isStale
+import com.jainvihar.app.data.liveFor
 import com.jainvihar.app.data.latestAny
 import com.jainvihar.app.data.latestVerified
 import com.jainvihar.app.data.monk
@@ -182,8 +183,10 @@ fun MonkDetailScreen(
             LiveSection(monkId, hidden)
 
             run {
-                val pt = data.liveFor(monkId) ?: data.latestVerified(monkId)?.let { com.jainvihar.app.data.LiveShare("", monkId, "", it.lat, it.lng, 0, 0) }
-                if (pt != null && !hidden) NearbyDhamCard(pt.lat, pt.lng, onOpen = onOpenDham)
+                val live = data.liveFor(monkId)
+                val last = data.latestVerified(monkId)
+                val pt = if (live != null) live.lat to live.lng else last?.let { it.lat to it.lng }
+                if (pt != null && !hidden) NearbyDhamCard(pt.first, pt.second, onOpen = onOpenDham)
             }
 
             SectionCard {
