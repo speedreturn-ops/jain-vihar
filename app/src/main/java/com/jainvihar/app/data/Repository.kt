@@ -69,8 +69,15 @@ object Repo {
             if (newTitle != null || newName != m.name) m.copy(title = newTitle ?: m.title, name = newName) else m
         }
         var out = if (monks == d.monks) d else d.copy(monks = monks)
-        // Phones that installed before the Seva board existed get the demo requests once.
-        if (out.seva.isEmpty() && out.monks.any { it.isSample }) out = out.copy(seva = SeedData.demoSeva())
+        // Remove demo data left by older versions.
+        val demoIds = out.monks.filter { it.isSample }.map { it.id }.toSet()
+        if (demoIds.isNotEmpty() || out.sightings.any { it.isSample } || out.seva.any { it.isSample }) {
+            out = out.copy(
+                monks = out.monks.filterNot { it.isSample },
+                sightings = out.sightings.filterNot { it.isSample || it.monkId in demoIds },
+                seva = out.seva.filterNot { it.isSample },
+            )
+        }
         return out
     }
 

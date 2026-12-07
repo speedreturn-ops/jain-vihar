@@ -17,25 +17,7 @@ object SeedData {
     private const val HOUR = 60L * 60 * 1000
     private const val DAY = 24 * HOUR
 
-    /** Two demo Seva requests so the Seva board isn't empty at first launch. */
-    fun demoSeva(now: Long = System.currentTimeMillis()): List<SevaRequest> = listOf(
-        SevaRequest(
-            id = "demo-seva-1", monkId = "demo-a", kind = SevaKind.WATER, place = "Near Sihor road (demo)",
-            lat = 21.69, lng = 71.85, neededBy = "Tomorrow morning", note = "Boiled water for the group at the next halt.",
-            requester = "Demo user", contactPhone = "0000000000", createdAt = now - 2 * HOUR,
-            status = Status.VERIFIED, isSample = true,
-        ),
-        SevaRequest(
-            id = "demo-seva-2", monkId = "demo-b", kind = SevaKind.VIHAR_SEVAK, place = "Mahwa to Shri Mahaveerji (demo)",
-            lat = 27.05, lng = 76.93, neededBy = "Next 2 days", note = "A Vihar sevak is needed to walk with the group.",
-            requester = "Demo user", contactPhone = "0000000000", createdAt = now - 5 * HOUR,
-            status = Status.PENDING, isSample = true,
-        ),
-    )
-
     fun create(): AppData {
-        val now = System.currentTimeMillis()
-
         val tirths = listOf(
             Tirth("palitana", "Shatrunjaya (Palitana)", "Palitana", "Gujarat", 21.4835, 71.8100, "Shwetambar",
                 "Shatrunjaya hill with its hundreds of temples is among the most revered Shwetambar Tirths. The climb is made on foot in the early morning.",
@@ -72,30 +54,6 @@ object SeedData {
                 listOf(BHOJANSHALA, DHARMSHALA, LIBRARY)),
         )
 
-        // ---- Demo monk groups (labelled as demo) ----
-        val demoA = Monk("demo-a", "Demo Group A", "Acharya Shree", "Demo samuday", "Shwetambar", 7, Status.VERIFIED, "Demo", true)
-        val demoB = Monk("demo-b", "Demo Group B", "Maharaj Ji", "Demo samuday", "Digambar", 3, Status.VERIFIED, "Demo", true)
-        val demoC = Monk("demo-c", "Demo Group C", "Mata Ji", "Demo samuday", "Shwetambar", 5, Status.PENDING, "Demo", true)
-
-        fun s(id: String, m: Monk, lat: Double, lng: Double, place: String, to: String, ago: Long, st: Status, who: String) =
-            Sighting(id, m.id, lat, lng, place, to, "", null, who, now - ago, st, if (st == Status.VERIFIED) "Demo admin" else null, true)
-
-        val sightings = listOf(
-            // Ahmedabad → Palitana
-            s("sa1", demoA, 23.0225, 72.5714, "Ahmedabad (demo)", "Bavla", 6 * DAY, Status.VERIFIED, "Demo user"),
-            s("sa2", demoA, 22.8300, 72.3660, "Bavla (demo)", "Bagodara", 5 * DAY, Status.VERIFIED, "Demo user"),
-            s("sa3", demoA, 22.6430, 72.2010, "Bagodara (demo)", "Dhandhuka", 4 * DAY, Status.VERIFIED, "Demo user"),
-            s("sa4", demoA, 22.3800, 71.9900, "Dhandhuka (demo)", "Vallabhipur", 2 * DAY, Status.VERIFIED, "Demo user"),
-            s("sa5", demoA, 21.8880, 71.8790, "Vallabhipur (demo)", "Palitana", 18 * HOUR, Status.VERIFIED, "Demo user"),
-            s("sa6", demoA, 21.6900, 71.8500, "Near Sihor road (demo)", "Palitana", 3 * HOUR, Status.PENDING, "Demo user"),
-            // Jaipur → Shri Mahaveerji
-            s("sb1", demoB, 26.9124, 75.7873, "Jaipur (demo)", "Dausa", 4 * DAY, Status.VERIFIED, "Demo user"),
-            s("sb2", demoB, 26.8930, 76.3370, "Dausa (demo)", "Mahwa", 2 * DAY, Status.VERIFIED, "Demo user"),
-            s("sb3", demoB, 27.0480, 76.9300, "Mahwa (demo)", "Shri Mahaveerji", 10 * HOUR, Status.VERIFIED, "Demo user"),
-            // New, not yet verified
-            s("sc1", demoC, 19.2307, 72.8567, "Borivali (demo)", "Bhayandar", 2 * HOUR, Status.PENDING, "Demo user"),
-        )
-
-        return AppData(monks = listOf(demoA, demoB, demoC), sightings = sightings, tirths = tirths, seva = demoSeva(now))
+        return AppData(tirths = tirths)
     }
 }
