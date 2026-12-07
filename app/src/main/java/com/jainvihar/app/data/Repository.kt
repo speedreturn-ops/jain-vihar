@@ -403,6 +403,8 @@ object Repo {
     fun setLanguage(code: String) = mutate { it.copy(language = code) }
     fun setTripRadius(km: Int) = mutate { it.copy(tripRadiusKm = km) }
 
+    fun setTripMaxKm(km: Int) = mutate { it.copy(tripMaxKmPerDay = km) }
+
     fun setTripStart(text: String) = mutate { it.copy(tripStart = text.take(40)) }
 
     fun toggleTripSangh(monkId: String) = mutate { d ->

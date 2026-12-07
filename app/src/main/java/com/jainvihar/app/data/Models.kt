@@ -227,6 +227,7 @@ data class AppData(
     /** Trip planner: how close a Sangh must be to a stop or the route to be listed. */
     val tripRadiusKm: Int = 25,
     val tripStart: String = "",
+    val tripMaxKmPerDay: Int = 300,
     /** Sangh added to the trip as darshan stops. */
     val tripSanghIds: List<String> = emptyList(),
 )

@@ -104,7 +104,7 @@ fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAd
         .filter { facility == null || facility in it.facilities }
         .filter { !savedOnly || it.id in data.savedTirthIds }
         .let { list ->
-            if (lat != null && lng != null) list.sortedBy { distanceKm(lat, lng, it.lat, it.lng) } else list.sortedBy { it.name }
+            if (lat != null && lng != null) list.sortedBy { distanceKm(lat, lng, it.lat, it.lng) } else list.sortedBy { it.name.trim().lowercase() }
         }
 
     ScreenScaffold(
@@ -203,6 +203,15 @@ fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAd
                 }
             }
             items(results, key = { it.id }) { t ->
+                val firstOfLetter = lat == null &&
+                    results.indexOfFirst { it.name.trim().take(1).uppercase() == t.name.trim().take(1).uppercase() } == results.indexOf(t)
+                if (firstOfLetter) {
+                    Text(
+                        t.name.trim().take(1).uppercase(),
+                        style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.padding(start = 20.dp, top = 6.dp),
+                    )
+                }
                 val km = if (lat != null && lng != null) distanceKm(lat, lng, t.lat, t.lng) else null
                 TirthCard(
                     t = t,

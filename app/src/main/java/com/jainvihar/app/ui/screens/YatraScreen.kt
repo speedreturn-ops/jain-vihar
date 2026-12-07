@@ -25,6 +25,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.TempleHindu
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Hotel
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.BookmarkRemove
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.RemoveCircle
@@ -53,7 +59,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jainvihar.app.data.Repo
+import com.jainvihar.app.data.EventKind
+import com.jainvihar.app.data.ItinDay
+import com.jainvihar.app.data.PlanOptions
+import com.jainvihar.app.data.PlanStop
 import com.jainvihar.app.data.SanghNear
+import com.jainvihar.app.data.buildItinerary
+import com.jainvihar.app.data.clockText
+import com.jainvihar.app.data.toShareText
 import com.jainvihar.app.data.Tirth
 import com.jainvihar.app.data.allSanghPoints
 import com.jainvihar.app.data.alongRoute
@@ -124,6 +137,38 @@ private fun SanghRow(n: SanghNear, added: Boolean, onToggle: () -> Unit) {
 }
 
 @Composable
+private fun DayCard(day: ItinDay, onOpenTirth: (String) -> Unit) {
+    SectionCard {
+        Text(
+            "Day ${day.number} · ${formatKm(day.km)} · ${"%.1f".format(day.driveHours)} h driving",
+            style = MaterialTheme.typography.titleMedium,
+        )
+        day.events.forEach { e ->
+            val icon = when (e.kind) {
+                EventKind.START -> Icons.Filled.PlayArrow
+                EventKind.DRIVE -> Icons.Filled.DirectionsCar
+                EventKind.DARSHAN -> Icons.Filled.TempleHindu
+                EventKind.LUNCH -> Icons.Filled.Restaurant
+                EventKind.DINNER_STAY -> Icons.Filled.Hotel
+                EventKind.END -> Icons.Filled.Flag
+            }
+            Row(
+                Modifier.fillMaxWidth().clickable(enabled = e.tirthId != null) { e.tirthId?.let(onOpenTirth) },
+                verticalAlignment = Alignment.Top,
+            ) {
+                Text(clockText(e.minutes), style = MaterialTheme.typography.labelMedium, color = Muted, modifier = Modifier.width(64.dp).padding(top = 3.dp))
+                Icon(icon, null, Modifier.size(20.dp).padding(top = 2.dp), tint = MaterialTheme.colorScheme.tertiary)
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(e.title, style = MaterialTheme.typography.titleSmall)
+                    if (e.detail.isNotBlank()) Text(e.detail, style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun YatraScreen(onBack: () -> Unit, onOpenTirth: (String) -> Unit) {
     val data by Repo.data.collectAsState()
     val context = LocalContext.current
@@ -154,7 +199,11 @@ fun YatraScreen(onBack: () -> Unit, onOpenTirth: (String) -> Unit) {
         Stop("m-$id", m.displayName, (if (sp.live) "Live location" else "Last seen " + sp.place.ifBlank { "reported" }) + " · " + timeAgo(sp.whenMs), sp.lat, sp.lng, monkId = id)
     }
     val saved = tirthStops + sanghStops
-    val ordered = orderStops(me, saved)
+    val planStops = saved.map { st ->
+        PlanStop(st.key, st.name, st.lat, st.lng, data.tirths.firstOrNull { it.id == st.tirthId }?.facilities.orEmpty(), st.tirthId)
+    }
+    val itin = buildItinerary(me, planStops, data.tirths, PlanOptions(maxKmPerDay = data.tripMaxKmPerDay))
+    val ordered = itin.ordered.mapNotNull { p -> saved.firstOrNull { it.key == p.key } }
 
     val routePoints = buildList {
         me?.let { add(it) }
@@ -194,6 +243,12 @@ fun YatraScreen(onBack: () -> Unit, onOpenTirth: (String) -> Unit) {
                             FilterChip(selected = data.tripRadiusKm == km, onClick = { Repo.setTripRadius(km) }, label = { Text("$km km") })
                         }
                     }
+                    Text(tr("Driving per day"), style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(200, 300, 400).forEach { km ->
+                            FilterChip(selected = data.tripMaxKmPerDay == km, onClick = { Repo.setTripMaxKm(km) }, label = { Text("up to $km km") })
+                        }
+                    }
                     Text(
                         tr("Order is nearest-next. Distances are straight-line estimates. Maharaj Ji and Mata Ji keep moving, so check the latest location again just before you travel."),
                         style = MaterialTheme.typography.bodySmall, color = Muted,
@@ -218,18 +273,7 @@ fun YatraScreen(onBack: () -> Unit, onOpenTirth: (String) -> Unit) {
                             Text(tr("Open route in Maps"))
                         }
                         OutlinedButton(onClick = {
-                            val text = buildString {
-                                append("🙏 Jain Vihar trip plan")
-                                if (data.tripStart.isNotBlank()) append(" (${data.tripStart})")
-                                append("\n")
-                                ordered.forEachIndexed { i, st ->
-                                    append("${i + 1}. ${st.name} — ${st.sub}\n")
-                                    sangh.near(st.lat, st.lng, radius).forEach {
-                                        append("   • ${it.point.monk.displayName}: ${formatKm(it.km)} away (${timeAgo(it.point.whenMs)})\n")
-                                    }
-                                }
-                                append("\nPlease confirm Sangh locations locally before travelling. Shared via Jain Vihar app.")
-                            }
+                            val text = itin.toShareText("Jain Vihar trip plan", data.tripStart)
                             context.startActivity(
                                 android.content.Intent.createChooser(
                                     android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text),
@@ -244,6 +288,47 @@ fun YatraScreen(onBack: () -> Unit, onOpenTirth: (String) -> Unit) {
                     }
                 }
 
+                SectionCard {
+                    Text(tr("Your itinerary"), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${itin.days.size} day${if (itin.days.size == 1) "" else "s"} · ${itin.nights} night${if (itin.nights == 1) "" else "s"} · about ${formatKm(itin.totalKm)} by road · about ${"%.1f".format(itin.totalDriveHours)} h driving",
+                        style = MaterialTheme.typography.titleSmall, color = com.jainvihar.app.ui.theme.VerifiedGreen,
+                    )
+                    Text(
+                        tr("Road distance is estimated (straight line × 1.3) at about 45 km/h including small breaks, starting 7:00 am. Real road time can differ. Check stay and Bhojanshala timings by phone."),
+                        style = MaterialTheme.typography.bodySmall, color = Muted,
+                    )
+                }
+                itin.days.forEach { day -> DayCard(day, onOpenTirth) }
+
+                if (itin.suggestions.isNotEmpty()) {
+                    SectionCard {
+                        Text(tr("Also near your route"), style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Tirths close to your route that are not on your trip yet. Tap + to add."), style = MaterialTheme.typography.bodySmall, color = Muted)
+                        itin.suggestions.forEach { sg ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f).clickable { onOpenTirth(sg.tirth.id) }) {
+                                    Text(sg.tirth.name, style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        "${sg.tirth.city}, ${sg.tirth.state} · about ${formatKm(sg.offRouteKm)} off your route",
+                                        style = MaterialTheme.typography.bodySmall, color = Muted,
+                                    )
+                                }
+                                IconButton(onClick = { Repo.toggleSavedTirth(sg.tirth.id) }) { Icon(Icons.Filled.AddCircle, "Add to trip") }
+                            }
+                        }
+                    }
+                }
+
+                SectionCard {
+                    Text(tr("Need a cab for this trip?"), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        tr("Contacts of taxi agencies will appear here soon, so you can call and book from the app."),
+                        style = MaterialTheme.typography.bodySmall, color = Muted,
+                    )
+                }
+
+                Text(tr("Stops and Sangh near each stop"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
                 ordered.forEachIndexed { i, st ->
                     SectionCard {
                         Row(
