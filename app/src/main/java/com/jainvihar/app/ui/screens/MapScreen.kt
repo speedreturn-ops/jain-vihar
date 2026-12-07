@@ -58,6 +58,7 @@ import com.jainvihar.app.data.liveFor
 import com.jainvihar.app.data.latestVerified
 import com.jainvihar.app.data.monk
 import com.jainvihar.app.data.sanghPoint
+import com.jainvihar.app.data.visibleDhams
 import com.jainvihar.app.data.tirth
 import com.jainvihar.app.data.verifiedPath
 import com.jainvihar.app.data.visibleMonks
@@ -85,6 +86,7 @@ fun MapScreen(
     onOpenMonk: (String) -> Unit,
     onOpenTirth: (String) -> Unit,
     onReport: () -> Unit,
+    onOpenDham: (String) -> Unit = {},
 ) {
     val data by Repo.data.collectAsState()
     val context = LocalContext.current
@@ -92,6 +94,7 @@ fun MapScreen(
 
     var showPending by rememberSaveable { mutableStateOf(true) }
     var showTirths by rememberSaveable { mutableStateOf(true) }
+    var showDhams by rememberSaveable { mutableStateOf(false) }
     var selection by remember { mutableStateOf<Selection?>(null) }
     var me by remember { mutableStateOf<GeoPoint?>(null) }
     var focus by remember { mutableStateOf<GeoPoint?>(null) }
@@ -117,6 +120,11 @@ fun MapScreen(
 
     // Build pins
     val pins = buildList {
+        if (showDhams) {
+            data.visibleDhams().forEach { d ->
+                add(MapPin("d-${d.id}", d.lat, d.lng, PinKind.DHAM) { onOpenDham(d.id) })
+            }
+        }
         if (showTirths) {
             data.tirths.forEach { t ->
                 add(MapPin("t-${t.id}", t.lat, t.lng, PinKind.TIRTH) { selection = Selection.TirthSel(t.id) })
@@ -188,6 +196,7 @@ fun MapScreen(
                 FilterChip(selected = liveOnly, onClick = { liveOnly = !liveOnly }, label = { Text(tr("Live")) }, colors = chipColors)
                 FilterChip(selected = showPending, onClick = { showPending = !showPending }, label = { Text(tr("Pending reports")) }, colors = chipColors)
                 FilterChip(selected = showTirths, onClick = { showTirths = !showTirths }, label = { Text(tr("Tirths")) }, colors = chipColors)
+                FilterChip(selected = showDhams, onClick = { showDhams = !showDhams }, label = { Text(tr("Vihar Dham")) }, colors = chipColors)
             }
         }
 

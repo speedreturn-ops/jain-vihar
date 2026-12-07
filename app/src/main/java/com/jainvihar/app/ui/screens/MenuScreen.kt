@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AddLocationAlt
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Notifications
@@ -48,7 +49,7 @@ import com.jainvihar.app.ui.tr
 
 /** The Menu tab: every feature and setting in one place. New features are added here as rows. */
 @Composable
-fun MenuScreen(onProfile: () -> Unit, onPlanTrip: () -> Unit, onAddTirth: () -> Unit, onPage: (String) -> Unit) {
+fun MenuScreen(onProfile: () -> Unit, onPlanTrip: () -> Unit, onAddTirth: () -> Unit, onDhams: () -> Unit, onAddDham: () -> Unit, onPage: (String) -> Unit) {
     val data by Repo.data.collectAsState()
     val pending = if (data.isAdmin) data.pendingSightings().size + data.pendingTirthUpdates().size else 0
 
@@ -62,6 +63,9 @@ fun MenuScreen(onProfile: () -> Unit, onPlanTrip: () -> Unit, onAddTirth: () -> 
             Section("Yatra")
             MenuRow(Icons.Filled.Route, "Plan your trip", "Saved Tirths, route and Sangh near each stop", onPlanTrip)
             MenuRow(Icons.Filled.AddLocationAlt, "Add a new Tirth", "Suggest a Tirth with photo for verification", onAddTirth)
+            Section("Vihar Dham")
+            MenuRow(Icons.Filled.Home, "Vihar Dham", "Places for Sangh stay and aahar", onDhams)
+            MenuRow(Icons.Filled.AddLocationAlt, "Add a Vihar Dham", "Home, Jain or other place, with owner's consent", onAddDham)
             Section("Settings")
             MenuRow(Icons.Filled.Notifications, "Alerts & background", "Nearby Maharaj Ji alerts, battery", { onPage("alerts") })
             MenuRow(Icons.Filled.Language, "Language & text size", "English, Hindi, Gujarati, large text", { onPage("language") })

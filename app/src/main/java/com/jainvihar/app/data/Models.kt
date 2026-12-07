@@ -114,6 +114,42 @@ data class Tirth(
     val stayNote: String = "",
 )
 
+@Serializable
+enum class DhamKind(val label: String) {
+    JAIN_PLACE("Jain Mandir / Dharmshala"),
+    HOME("Individual's home / farm"),
+    OTHER_RELIGION("Other religion's place (temple, ashram, gurudwara)"),
+    INSTITUTION("School / college / hospital"),
+    OTHER("Other"),
+}
+
+/**
+ * A place where Maharaj Ji / Mata Ji's Sangh can stay and take aahar during Vihar.
+ * It may belong to an individual or to another religion. It is used only after talking to the owner.
+ */
+@Serializable
+data class ViharDham(
+    val id: String,
+    val name: String,
+    val kind: DhamKind = DhamKind.OTHER,
+    val village: String = "",
+    val city: String = "",
+    val state: String = "",
+    val lat: Double,
+    val lng: Double,
+    val contactName: String = "",
+    val phone: String = "",
+    val canStay: Boolean = true,
+    val capacity: Int = 0,
+    val canAahar: Boolean = false,
+    val notes: String = "",
+    val photoPath: String? = null,
+    val reporter: String = "",
+    val submittedAt: Long = 0L,
+    val status: Status = Status.PENDING,
+    val lastVerified: Long? = null,
+)
+
 /** A new Tirth suggested by a user. It joins the directory once an admin approves it. */
 @Serializable
 data class NewTirth(
@@ -221,6 +257,7 @@ data class AppData(
     val tirths: List<Tirth> = emptyList(),
     val tirthUpdates: List<TirthUpdate> = emptyList(),
     val newTirths: List<NewTirth> = emptyList(),
+    val dhams: List<ViharDham> = emptyList(),
     val seva: List<SevaRequest> = emptyList(),
     val bookings: List<BookingRequest> = emptyList(),
     val liveShares: List<LiveShare> = emptyList(),
@@ -448,3 +485,15 @@ fun List<SanghPoint>.alongRoute(route: List<Pair<Double, Double>>, radiusKm: Dou
         SanghNear(sp, km)
     }.filter { it.km <= radiusKm }.sortedBy { it.km }
 }
+
+// ---------- Vihar Dham ----------
+
+fun AppData.dham(id: String): ViharDham? = dhams.firstOrNull { it.id == id }
+
+/** Verified places for everyone, plus your own pending ones. Admins see every pending place too. */
+fun AppData.visibleDhams(): List<ViharDham> = dhams.filter {
+    it.status == Status.VERIFIED ||
+        (it.status == Status.PENDING && (isAdmin || (userName.isNotBlank() && it.reporter.equals(userName, ignoreCase = true))))
+}
+
+fun AppData.pendingDhams(): List<ViharDham> = dhams.filter { it.status == Status.PENDING }

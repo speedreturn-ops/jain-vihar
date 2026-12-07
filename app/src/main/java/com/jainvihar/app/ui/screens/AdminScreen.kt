@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.jainvihar.app.data.Repo
 import com.jainvihar.app.data.NewTirth
+import com.jainvihar.app.data.ViharDham
+import com.jainvihar.app.data.pendingDhams
 import com.jainvihar.app.data.PrivacyRequest
 import com.jainvihar.app.data.pendingNewTirths
 import com.jainvihar.app.data.SevaRequest
@@ -76,6 +78,7 @@ fun AdminScreen(onBack: () -> Unit) {
     val pendingUpdates = data.pendingTirthUpdates()
     val pendingSeva = data.pendingSeva()
     val newTirths = data.pendingNewTirths()
+    val dhams = data.pendingDhams()
     val privacy = data.openPrivacyRequests()
 
     // Success metrics from the PRD
@@ -86,7 +89,7 @@ fun AdminScreen(onBack: () -> Unit) {
     val contributors = (data.sightings.map { it.reporter } + data.tirthUpdates.map { it.reporter })
         .map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotBlank() }.distinct().size
 
-    ScreenScaffold(title = tr("Verification queue"), subtitle = "${pending.size + pendingUpdates.size + pendingSeva.size + privacy.size + newTirths.size} pending", onBack = onBack) { padding ->
+    ScreenScaffold(title = tr("Verification queue"), subtitle = "${pending.size + pendingUpdates.size + pendingSeva.size + privacy.size + newTirths.size + dhams.size} pending", onBack = onBack) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
@@ -120,6 +123,12 @@ fun AdminScreen(onBack: () -> Unit) {
                 item { Text(tr("No Tirth updates waiting."), color = Muted) }
             }
             items(pendingUpdates, key = { it.id }) { u -> TirthUpdateCard(u) }
+
+            item { Text(tr("Vihar Dham"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
+            if (dhams.isEmpty()) {
+                item { Text(tr("No Vihar Dham waiting."), color = Muted) }
+            }
+            items(dhams, key = { it.id }) { d -> DhamReviewCard(d) }
 
             item { Text(tr("New Tirths"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
             if (newTirths.isEmpty()) {
@@ -220,6 +229,32 @@ private fun TirthUpdateCard(u: TirthUpdate) {
         ReviewButtons(
             onReject = { Repo.reviewTirthUpdate(u.id, approve = false) },
             onApprove = { Repo.reviewTirthUpdate(u.id, approve = true) },
+        )
+    }
+}
+
+@Composable
+private fun DhamReviewCard(d: ViharDham) {
+    SectionCard {
+        Text(d.name, style = MaterialTheme.typography.titleMedium)
+        Text("${tr(d.kind.label)} · ${listOf(d.village, d.city, d.state).filter { it.isNotBlank() }.joinToString(", ")}", style = MaterialTheme.typography.bodyMedium)
+        Text(
+            listOfNotNull(
+                if (d.canStay) "Stay" + if (d.capacity > 0) " for ${d.capacity}" else "" else null,
+                if (d.canAahar) "Aahar" else null,
+            ).joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        if (d.contactName.isNotBlank() || d.phone.isNotBlank()) Text("${d.contactName} ${d.phone}".trim(), style = MaterialTheme.typography.bodySmall)
+        if (d.notes.isNotBlank()) Text(d.notes, style = MaterialTheme.typography.bodySmall)
+        d.photoPath?.let { p ->
+            AsyncImage(model = File(p), contentDescription = "Photo", contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(12.dp)))
+        }
+        Text("${timeAgo(d.submittedAt)} · by ${d.reporter}. Please call the contact to check the owner agrees.", style = MaterialTheme.typography.bodySmall, color = Muted)
+        ReviewButtons(
+            onReject = { Repo.reviewDham(d.id, approve = false) },
+            onApprove = { Repo.reviewDham(d.id, approve = true) },
         )
     }
 }

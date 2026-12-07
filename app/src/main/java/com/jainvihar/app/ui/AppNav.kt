@@ -43,6 +43,9 @@ import androidx.navigation.navArgument
 import com.jainvihar.app.ui.components.UpdatePrompt
 import com.jainvihar.app.update.UpdateManager
 import com.jainvihar.app.ui.screens.AddTirthScreen
+import com.jainvihar.app.ui.screens.DhamListScreen
+import com.jainvihar.app.ui.screens.DhamDetailScreen
+import com.jainvihar.app.ui.screens.AddDhamScreen
 import com.jainvihar.app.ui.screens.AdminScreen
 import com.jainvihar.app.ui.screens.MapScreen
 import com.jainvihar.app.ui.screens.MonkDetailScreen
@@ -64,6 +67,8 @@ object Routes {
     const val MONKS = "monks"
     const val TIRTHS = "tirths"
     const val ADD_TIRTH = "addtirth"
+    const val DHAMS = "dhams"
+    const val ADD_DHAM = "adddham"
     const val MENU = "menu"
     const val PROFILE = "menu/profile"
     const val ADMIN = "admin"
@@ -143,6 +148,7 @@ private fun MainShell() {
                     onOpenMonk = { nav.navigate(Routes.monk(it)) },
                     onOpenTirth = { nav.navigate(Routes.tirth(it)) },
                     onReport = { nav.navigate(Routes.report()) },
+                    onOpenDham = { nav.navigate("dham/$it") },
                 )
             }
             composable(Routes.MONKS) {
@@ -156,6 +162,7 @@ private fun MainShell() {
                     onOpenTirth = { nav.navigate(Routes.tirth(it)) },
                     onPlanYatra = { nav.navigate(Routes.YATRA) },
                     onAddTirth = { nav.navigate(Routes.ADD_TIRTH) },
+                    onOpenDhams = { nav.navigate(Routes.DHAMS) },
                 )
             }
             composable(Routes.SEVA) {
@@ -198,6 +205,8 @@ private fun MainShell() {
                     onProfile = { nav.navigate("menu/profile") },
                     onPlanTrip = { nav.navigate(Routes.YATRA) },
                     onAddTirth = { nav.navigate(Routes.ADD_TIRTH) },
+                    onDhams = { nav.navigate(Routes.DHAMS) },
+                    onAddDham = { nav.navigate(Routes.ADD_DHAM) },
                     onPage = { nav.navigate("menu/$it") },
                 )
             }
@@ -224,6 +233,7 @@ private fun MainShell() {
                     onReport = { nav.navigate(Routes.report(it)) },
                     onRequestSeva = { nav.navigate(Routes.sevaNew(it)) },
                     onOpenSeva = { nav.navigate(Routes.sevaDetail(it)) },
+                    onOpenDham = { nav.navigate("dham/$it") },
                 )
             }
             composable(
@@ -251,6 +261,18 @@ private fun MainShell() {
                     onSubmitted = { nav.popBackStack() },
                 )
             }
+            composable(Routes.DHAMS) {
+                DhamListScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpen = { nav.navigate("dham/$it") },
+                    onAdd = { nav.navigate(Routes.ADD_DHAM) },
+                )
+            }
+            composable(Routes.ADD_DHAM) { AddDhamScreen(onBack = { nav.popBackStack() }) }
+            composable(
+                "dham/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) { entry -> DhamDetailScreen(entry.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }) }
             composable(Routes.ADD_TIRTH) { AddTirthScreen(onBack = { nav.popBackStack() }) }
             composable(
                 "suggest/{id}",

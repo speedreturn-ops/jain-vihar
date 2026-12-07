@@ -100,6 +100,7 @@ fun MonkDetailScreen(
     onReport: (String) -> Unit,
     onRequestSeva: (String) -> Unit,
     onOpenSeva: (String) -> Unit,
+    onOpenDham: (String) -> Unit = {},
 ) {
     val data by Repo.data.collectAsState()
     val context = LocalContext.current
@@ -179,6 +180,11 @@ fun MonkDetailScreen(
             }
 
             LiveSection(monkId, hidden)
+
+            run {
+                val pt = data.liveFor(monkId) ?: data.latestVerified(monkId)?.let { com.jainvihar.app.data.LiveShare("", monkId, "", it.lat, it.lng, 0, 0) }
+                if (pt != null && !hidden) NearbyDhamCard(pt.lat, pt.lng, onOpen = onOpenDham)
+            }
 
             SectionCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {

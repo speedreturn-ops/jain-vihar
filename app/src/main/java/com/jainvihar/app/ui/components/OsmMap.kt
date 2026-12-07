@@ -25,7 +25,7 @@ import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
 
-enum class PinKind { MONK_VERIFIED, MONK_PENDING, TIRTH, ME, LIVE }
+enum class PinKind { MONK_VERIFIED, MONK_PENDING, TIRTH, ME, LIVE, DHAM }
 
 data class MapPin(
     val key: String,
@@ -64,6 +64,7 @@ fun OsmMap(
             PinKind.TIRTH to ContextCompat.getDrawable(context, R.drawable.pin_tirth),
             PinKind.ME to ContextCompat.getDrawable(context, R.drawable.pin_me),
             PinKind.LIVE to ContextCompat.getDrawable(context, R.drawable.pin_live),
+            PinKind.DHAM to ContextCompat.getDrawable(context, R.drawable.pin_dham),
         )
     }
 

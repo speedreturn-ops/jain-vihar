@@ -250,6 +250,19 @@ object Repo {
         d.copy(newTirths = list, tirths = tirths)
     }
 
+    // ---------- Vihar Dham ----------
+
+    fun submitDham(d: ViharDham) = mutate { it.copy(dhams = it.dhams + d) }
+
+    fun reviewDham(id: String, approve: Boolean) = mutate { d ->
+        d.copy(dhams = d.dhams.map {
+            if (it.id == id) it.copy(
+                status = if (approve) Status.VERIFIED else Status.REJECTED,
+                lastVerified = if (approve) System.currentTimeMillis() else it.lastVerified,
+            ) else it
+        })
+    }
+
     // ---------- Live Vihar location ----------
 
     fun startLive(monkId: String, sharer: String, lat: Double, lng: Double): String {

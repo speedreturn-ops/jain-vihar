@@ -68,7 +68,7 @@ import com.jainvihar.app.ui.theme.Saffron
 import kotlinx.coroutines.launch
 
 @Composable
-fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAddTirth: () -> Unit) {
+fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAddTirth: () -> Unit, onOpenDhams: () -> Unit) {
     val data by Repo.data.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -149,6 +149,9 @@ fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAd
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    item {
+                        FilterChip(selected = false, onClick = onOpenDhams, label = { Text(tr("Vihar Dham")) })
+                    }
                     item {
                         FilterChip(
                             selected = myLat != null,
