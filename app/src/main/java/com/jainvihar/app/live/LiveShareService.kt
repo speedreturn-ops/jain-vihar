@@ -38,6 +38,7 @@ class LiveShareService : Service() {
     private var groupName = ""
     private var lastCheckIn = 0L
     private var askedAt = 0L
+    private var lastPush = 0L
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -94,7 +95,12 @@ class LiveShareService : Service() {
         lm = manager
         val l = object : LocationListener {
             override fun onLocationChanged(location: Location) {
-                Repo.updateLive(location.latitude, location.longitude)
+                // Android's interval is only a hint and some phones send many fixes, so send at most one every 3 minutes.
+                val now = System.currentTimeMillis()
+                if (now - lastPush >= MIN_PUSH_MS) {
+                    lastPush = now
+                    Repo.updateLive(location.latitude, location.longitude)
+                }
                 tick()
             }
 
@@ -107,12 +113,9 @@ class LiveShareService : Service() {
         listener = l
         try {
             val providers = manager.getProviders(true)
-            if (LocationManager.GPS_PROVIDER in providers) {
-                manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, UPDATE_MS, 50f, l, Looper.getMainLooper())
-            }
-            if (LocationManager.NETWORK_PROVIDER in providers) {
-                manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, UPDATE_MS, 100f, l, Looper.getMainLooper())
-            }
+            // One provider only: GPS when available, otherwise network. Using both doubled the updates.
+            val provider = if (LocationManager.GPS_PROVIDER in providers) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
+            manager.requestLocationUpdates(provider, UPDATE_MS, 50f, l, Looper.getMainLooper())
         } catch (e: Exception) {
             finish()
         }
@@ -216,6 +219,7 @@ class LiveShareService : Service() {
         private const val FG_CHANNEL = "live_share"
         private const val ASK_CHANNEL = "live_share_ask"
         private const val UPDATE_MS = 3 * 60 * 1000L
+        private const val MIN_PUSH_MS = 170_000L
         private const val TICK_MS = 5 * 60 * 1000L
         private const val CHECK_IN_MS = 60 * 60 * 1000L
         private const val ANSWER_MS = 30 * 60 * 1000L

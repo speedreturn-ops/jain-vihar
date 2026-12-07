@@ -113,12 +113,19 @@ fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAd
         topLevel = true,
         actions = {
             IconButton(onClick = onAddTirth) { Icon(Icons.Filled.Add, "Add a new Tirth") }
-            IconButton(onClick = onPlanYatra) { Icon(Icons.Filled.Route, "Plan yatra") }
+        },
+        floatingActionButton = {
+            androidx.compose.material3.ExtendedFloatingActionButton(
+                onClick = onPlanYatra,
+                icon = { Icon(Icons.Filled.Route, null) },
+                text = { Text(tr("Plan trip") + if (data.savedTirthIds.isNotEmpty()) " (${data.savedTirthIds.size})" else "") },
+                containerColor = MaterialTheme.colorScheme.primary,
+            )
         },
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(bottom = 24.dp),
+            contentPadding = PaddingValues(bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {

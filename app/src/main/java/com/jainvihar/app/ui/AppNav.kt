@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material.icons.filled.TempleHindu
 import androidx.compose.material3.Icon
@@ -47,7 +47,8 @@ import com.jainvihar.app.ui.screens.AdminScreen
 import com.jainvihar.app.ui.screens.MapScreen
 import com.jainvihar.app.ui.screens.MonkDetailScreen
 import com.jainvihar.app.ui.screens.MonksScreen
-import com.jainvihar.app.ui.screens.ProfileScreen
+import com.jainvihar.app.ui.screens.MenuPageScreen
+import com.jainvihar.app.ui.screens.MenuScreen
 import com.jainvihar.app.ui.screens.ReportScreen
 import com.jainvihar.app.ui.screens.SevaCreateScreen
 import com.jainvihar.app.ui.screens.SevaDetailScreen
@@ -63,7 +64,8 @@ object Routes {
     const val MONKS = "monks"
     const val TIRTHS = "tirths"
     const val ADD_TIRTH = "addtirth"
-    const val PROFILE = "profile"
+    const val MENU = "menu"
+    const val PROFILE = "menu/profile"
     const val ADMIN = "admin"
     const val SEVA = "seva"
     const val YATRA = "yatra"
@@ -82,7 +84,7 @@ private val tabs = listOf(
     Tab(Routes.MONKS, "Maharaj Ji", Icons.AutoMirrored.Filled.DirectionsWalk),
     Tab(Routes.SEVA, "Seva", Icons.Filled.VolunteerActivism),
     Tab(Routes.TIRTHS, "Tirth", Icons.Filled.TempleHindu),
-    Tab(Routes.PROFILE, "Profile", Icons.Filled.Person),
+    Tab(Routes.MENU, "Menu", Icons.Filled.Menu),
 )
 
 @Composable
@@ -191,8 +193,23 @@ private fun MainShell() {
                     onOpenTirth = { nav.navigate(Routes.tirth(it)) },
                 )
             }
-            composable(Routes.PROFILE) {
-                ProfileScreen(onOpenAdmin = { nav.navigate(Routes.ADMIN) })
+            composable(Routes.MENU) {
+                MenuScreen(
+                    onProfile = { nav.navigate("menu/profile") },
+                    onPlanTrip = { nav.navigate(Routes.YATRA) },
+                    onAddTirth = { nav.navigate(Routes.ADD_TIRTH) },
+                    onPage = { nav.navigate("menu/$it") },
+                )
+            }
+            composable(
+                "menu/{kind}",
+                arguments = listOf(navArgument("kind") { type = NavType.StringType }),
+            ) { entry ->
+                MenuPageScreen(
+                    kind = entry.arguments?.getString("kind").orEmpty(),
+                    onBack = { nav.popBackStack() },
+                    onOpenAdmin = { nav.navigate(Routes.ADMIN) },
+                )
             }
             composable(Routes.ADMIN) {
                 AdminScreen(onBack = { nav.popBackStack() })

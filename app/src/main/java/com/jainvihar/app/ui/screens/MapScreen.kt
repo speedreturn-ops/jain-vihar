@@ -202,6 +202,7 @@ fun MapScreen(
                         onClick = { if (hasLocationPermission(context)) locateMe() else permLauncher.launch(LocationPermissions) },
                         containerColor = MaterialTheme.colorScheme.surface,
                     ) { Icon(Icons.Filled.MyLocation, "My location") }
+                    LiveShareFab(preselectMonkId = (sel as? Selection.MonkSel)?.id)
                     ExtendedFloatingActionButton(
                         onClick = onReport,
                         icon = { Icon(Icons.Filled.AddLocationAlt, null) },

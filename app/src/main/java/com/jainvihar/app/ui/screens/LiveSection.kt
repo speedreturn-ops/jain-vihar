@@ -1,5 +1,11 @@
 package com.jainvihar.app.ui.screens
 
+import com.jainvihar.app.data.visibleMonks
+import com.jainvihar.app.data.Monk
+import androidx.compose.material.icons.filled.StopCircle
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.clickable
 import android.Manifest
 import android.os.Build
 import android.widget.Toast
@@ -50,22 +56,17 @@ import com.jainvihar.app.ui.theme.VerifiedGreen
 import com.jainvihar.app.ui.tr
 import kotlinx.coroutines.launch
 
-/** Live Vihar location: see it, reach it, or share it if you are walking with the Sangh. */
+/** Returns a function that starts live sharing for a group, asking for the permissions it needs. */
 @Composable
-fun LiveSection(monkId: String, hidden: Boolean) {
+fun rememberLiveStarter(): (String) -> Unit {
     val data by Repo.data.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val monk = data.monk(monkId) ?: return
-    val live = if (hidden) null else data.liveFor(monkId)
-    val mine = data.myLiveShare()
-    val sharingThis = mine != null && mine.monkId == monkId
-    var showConsent by remember { mutableStateOf(false) }
-    var agreed by remember { mutableStateOf(false) }
+    var pendingMonk by remember { mutableStateOf<String?>(null) }
 
-    fun begin() {
+    fun begin(monkId: String) {
         if (data.userName.isBlank()) {
-            Toast.makeText(context, tr("Please add your name in Profile first."), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, tr("Please add your name in Menu → My profile first."), Toast.LENGTH_LONG).show()
             return
         }
         scope.launch {
@@ -81,9 +82,133 @@ fun LiveSection(monkId: String, hidden: Boolean) {
     }
 
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
-        if (LocationPermissions.any { res[it] == true }) begin()
+        val id = pendingMonk
+        if (id != null && LocationPermissions.any { res[it] == true }) begin(id)
         else Toast.makeText(context, tr("Location permission is needed to share."), Toast.LENGTH_SHORT).show()
+        pendingMonk = null
     }
+
+    return { monkId ->
+        val perms = buildList {
+            addAll(LocationPermissions)
+            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+        }.toTypedArray()
+        if (hasLocationPermission(context) && Build.VERSION.SDK_INT < 33) begin(monkId)
+        else {
+            pendingMonk = monkId
+            permLauncher.launch(perms)
+        }
+    }
+}
+
+/** Asks the person to confirm before sharing starts. [groups] lets them pick who they are walking with. */
+@Composable
+fun LiveConsentDialog(groups: List<Monk>, preselect: String?, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+    var agreed by remember { mutableStateOf(false) }
+    var chosen by remember { mutableStateOf(preselect ?: groups.firstOrNull()?.id) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Share your live location?")) },
+        text = {
+            androidx.compose.foundation.layout.Column(
+                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (groups.size != 1) {
+                    Text(tr("Who are you walking with?"), style = MaterialTheme.typography.labelLarge)
+                    groups.forEach { m ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { chosen = m.id },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.RadioButton(selected = chosen == m.id, onClick = { chosen = m.id })
+                            Text(m.displayName, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+                Text(
+                    tr("Your phone's location will be shown to everyone as the location of this Sangh, so devotees can reach the Vihar for Vandana and Seva. Your name is shown. Every hour the app asks if the Vihar is still on, and sharing stops if you do not reply."),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Row(verticalAlignment = Alignment.Top) {
+                    Checkbox(checked = agreed, onCheckedChange = { agreed = it })
+                    Text(
+                        tr("I am walking with the Sangh and the Sangh is comfortable with this."),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = agreed && chosen != null, onClick = { chosen?.let(onConfirm) }) { Text(tr("Start sharing")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
+    )
+}
+
+@Composable
+fun LiveStopDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Stop sharing live location?")) },
+        text = { Text(tr("Devotees will no longer see your live location for this Sangh.")) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(tr("Stop sharing")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Keep sharing")) } },
+    )
+}
+
+/** One-tap button for the map: start sharing (with confirmation) or stop sharing (with confirmation). */
+@Composable
+fun LiveShareFab(preselectMonkId: String?) {
+    val data by Repo.data.collectAsState()
+    val context = LocalContext.current
+    val start = rememberLiveStarter()
+    var showStart by remember { mutableStateOf(false) }
+    var showStop by remember { mutableStateOf(false) }
+    val mine = data.myLiveShare()
+
+    if (mine != null) {
+        androidx.compose.material3.ExtendedFloatingActionButton(
+            onClick = { showStop = true },
+            icon = { Icon(Icons.Filled.StopCircle, null) },
+            text = { Text(tr("Stop sharing")) },
+            containerColor = com.jainvihar.app.ui.theme.RejectRed,
+            contentColor = androidx.compose.ui.graphics.Color.White,
+        )
+    } else {
+        androidx.compose.material3.ExtendedFloatingActionButton(
+            onClick = { showStart = true },
+            icon = { Icon(Icons.Filled.DirectionsWalk, null) },
+            text = { Text(tr("Share live")) },
+            containerColor = VerifiedGreen,
+            contentColor = androidx.compose.ui.graphics.Color.White,
+        )
+    }
+    if (showStart) {
+        val groups = data.visibleMonks()
+        if (groups.isEmpty()) {
+            showStart = false
+            Toast.makeText(context, tr("Report the group first, using the Report button."), Toast.LENGTH_LONG).show()
+        } else {
+            LiveConsentDialog(groups, preselectMonkId, onConfirm = { showStart = false; start(it) }, onDismiss = { showStart = false })
+        }
+    }
+    if (showStop) LiveStopDialog(onConfirm = { showStop = false; LiveShareService.stop(context) }, onDismiss = { showStop = false })
+}
+
+/** Live Vihar location: see it, reach it, or share it if you are walking with the Sangh. */
+@Composable
+fun LiveSection(monkId: String, hidden: Boolean) {
+    val data by Repo.data.collectAsState()
+    val context = LocalContext.current
+    val monk = data.monk(monkId) ?: return
+    val live = if (hidden) null else data.liveFor(monkId)
+    val mine = data.myLiveShare()
+    val sharingThis = mine != null && mine.monkId == monkId
+    val start = rememberLiveStarter()
+    var showConsent by remember { mutableStateOf(false) }
+    var showStop by remember { mutableStateOf(false) }
 
     if (live == null && !sharingThis && hidden) return
 
@@ -129,9 +254,9 @@ fun LiveSection(monkId: String, hidden: Boolean) {
                 tr("You are sharing your live location. The app will ask every hour if the Vihar is still on."),
                 style = MaterialTheme.typography.bodySmall, color = Muted,
             )
-            OutlinedButton(onClick = { LiveShareService.stop(context) }) { Text(tr("Stop sharing")) }
+            OutlinedButton(onClick = { showStop = true }) { Text(tr("Stop sharing")) }
         } else if (!hidden) {
-            OutlinedButton(onClick = { agreed = false; showConsent = true }) {
+            OutlinedButton(onClick = { showConsent = true }) {
                 Icon(Icons.Filled.DirectionsWalk, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(tr("I am walking with them – share live location"))
@@ -140,38 +265,7 @@ fun LiveSection(monkId: String, hidden: Boolean) {
     }
 
     if (showConsent) {
-        AlertDialog(
-            onDismissRequest = { showConsent = false },
-            title = { Text(tr("Share your live location?")) },
-            text = {
-                androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        tr("Your phone's location will be shown to everyone as the location of this Sangh, so devotees can reach the Vihar for Vandana and Seva. Your name is shown. Every hour the app asks if the Vihar is still on, and sharing stops if you do not reply."),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Row(verticalAlignment = Alignment.Top) {
-                        Checkbox(checked = agreed, onCheckedChange = { agreed = it })
-                        Text(
-                            tr("I am walking with the Sangh and the Sangh is comfortable with this."),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 12.dp),
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = agreed, onClick = {
-                    showConsent = false
-                    val perms = buildList {
-                        addAll(LocationPermissions)
-                        if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
-                    }.toTypedArray()
-                    if (hasLocationPermission(context)) {
-                        if (Build.VERSION.SDK_INT >= 33) permLauncher.launch(perms) else begin()
-                    } else permLauncher.launch(perms)
-                }) { Text(tr("Start sharing")) }
-            },
-            dismissButton = { TextButton(onClick = { showConsent = false }) { Text(tr("Cancel")) } },
-        )
+        LiveConsentDialog(listOf(monk), monkId, onConfirm = { showConsent = false; start(it) }, onDismiss = { showConsent = false })
     }
+    if (showStop) LiveStopDialog(onConfirm = { showStop = false; LiveShareService.stop(context) }, onDismiss = { showStop = false })
 }
