@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -131,11 +132,11 @@ fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAd
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
         androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            androidx.compose.material3.SegmentedButton(
+            SegmentedButton(
                 selected = mode == 0, onClick = { mode = 0 },
                 shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(0, 2),
             ) { Text(tr("Tirths")) }
-            androidx.compose.material3.SegmentedButton(
+            SegmentedButton(
                 selected = mode == 1, onClick = { mode = 1 },
                 shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(1, 2),
             ) { Text(tr("Vihar Dham")) }
