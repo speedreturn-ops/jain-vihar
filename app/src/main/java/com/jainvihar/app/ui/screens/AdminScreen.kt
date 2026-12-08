@@ -226,6 +226,10 @@ private fun TirthUpdateCard(u: TirthUpdate) {
             Text(tr("No changes to facilities or phone."), style = MaterialTheme.typography.bodySmall, color = Muted)
         }
         if (u.note.isNotBlank()) Text("“${u.note}”", style = MaterialTheme.typography.bodyMedium)
+        u.photoPath?.let { p ->
+            AsyncImage(model = File(p), contentDescription = "Photo", contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(12.dp)))
+        }
         ReviewButtons(
             onReject = { Repo.reviewTirthUpdate(u.id, approve = false) },
             onApprove = { Repo.reviewTirthUpdate(u.id, approve = true) },

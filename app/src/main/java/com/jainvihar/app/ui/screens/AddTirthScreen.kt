@@ -143,6 +143,7 @@ fun AddTirthScreen(onBack: () -> Unit) {
             city.isBlank() && village.isBlank() -> "Enter the city or village"
             state.isBlank() -> "Enter the state"
             la == null || ln == null || la !in -90.0..90.0 || ln !in -180.0..180.0 -> "Add the location (use my location, or type latitude and longitude)"
+            photoPath == null -> "A photo of the Tirth is required"
             reporter.isBlank() -> "Enter your name"
             else -> null
         }
@@ -247,7 +248,7 @@ fun AddTirthScreen(onBack: () -> Unit) {
             }
 
             SectionCard {
-                Text(tr("Photo"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Photo * (required)"), style = MaterialTheme.typography.titleMedium)
                 val p = photoPath
                 if (p != null) {
                     AsyncImage(

@@ -215,7 +215,7 @@ object Repo {
 
     // ---------- Tirth ----------
 
-    fun submitTirthUpdate(tirthId: String, phone: String, facilities: List<Facility>, note: String, reporter: String) {
+    fun submitTirthUpdate(tirthId: String, phone: String, facilities: List<Facility>, note: String, reporter: String, photoPath: String? = null) {
         mutate { d ->
             d.copy(
                 tirthUpdates = d.tirthUpdates + TirthUpdate(
@@ -226,6 +226,7 @@ object Repo {
                     note = note.trim(),
                     reporter = reporter.trim(),
                     submittedAt = System.currentTimeMillis(),
+                    photoPath = photoPath,
                 ),
             )
         }

@@ -1,7 +1,25 @@
 package com.jainvihar.app.ui.screens
 
 import com.jainvihar.app.ui.tr
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.core.content.FileProvider
+import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
+import java.io.File
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,6 +74,31 @@ fun SuggestUpdateScreen(tirthId: String, onBack: () -> Unit) {
     val selected = remember { mutableStateOf(t.facilities.filter { !it.hidden }.toSet()) }
     var note by rememberSaveable { mutableStateOf("") }
     var reporter by rememberSaveable { mutableStateOf(data.userName) }
+    var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingCameraUri by rememberSaveable { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    fun storePhoto(uri: Uri) {
+        scope.launch {
+            val saved = Repo.savePhoto(context, uri)
+            if (saved == null) Toast.makeText(context, "Couldn't save photo", Toast.LENGTH_SHORT).show() else photoPath = saved
+        }
+    }
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) storePhoto(uri) }
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val u = pendingCameraUri
+        if (ok && u != null) storePhoto(Uri.parse(u))
+    }
+    fun launchCamera() {
+        try {
+            val dir = File(context.cacheDir, "camera").apply { mkdirs() }
+            val file = File(dir, "capture_${System.currentTimeMillis()}.jpg")
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            pendingCameraUri = uri.toString()
+            cameraLauncher.launch(uri)
+        } catch (e: Exception) {
+            Toast.makeText(context, "Camera not available", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     ScreenScaffold(title = tr("Suggest an update"), subtitle = t.name, onBack = onBack) { padding ->
         Column(
@@ -86,6 +129,21 @@ fun SuggestUpdateScreen(tirthId: String, onBack: () -> Unit) {
                 }
             }
             SectionCard {
+                Text(tr("Photo * (required)"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Add a recent photo that shows the update, such as the board, the building or the facility."), style = MaterialTheme.typography.bodySmall, color = Muted)
+                val p = photoPath
+                if (p != null) {
+                    AsyncImage(model = File(p), contentDescription = "Photo", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(12.dp)))
+                    OutlinedButton(onClick = { photoPath = null }) { Text(tr("Remove photo")) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { launchCamera() }) { Icon(Icons.Filled.AddAPhoto, null, Modifier.size(18.dp)); Text(tr("Camera"), modifier = Modifier.padding(start = 8.dp)) }
+                    OutlinedButton(onClick = { galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                        Icon(Icons.Filled.PhotoLibrary, null, Modifier.size(18.dp)); Text(tr("Gallery"), modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+            SectionCard {
                 OutlinedTextField(
                     value = note, onValueChange = { note = it },
                     label = { Text(tr("Note for admin (optional)")) },
@@ -101,6 +159,10 @@ fun SuggestUpdateScreen(tirthId: String, onBack: () -> Unit) {
             }
             Button(
                 onClick = {
+                    if (photoPath == null) {
+                        Toast.makeText(context, "A photo is required", Toast.LENGTH_SHORT).show()
+                        return@Button
+                    }
                     if (reporter.isBlank()) {
                         Toast.makeText(context, "Enter your name", Toast.LENGTH_SHORT).show()
                         return@Button
@@ -109,7 +171,7 @@ fun SuggestUpdateScreen(tirthId: String, onBack: () -> Unit) {
                     Repo.submitTirthUpdate(
                         tirthId, phone,
                         Facility.shown.filter { it in selected.value },
-                        note, reporter,
+                        note, reporter, photoPath,
                     )
                     Toast.makeText(context, "Thank you! Sent for verification.", Toast.LENGTH_LONG).show()
                     onBack()

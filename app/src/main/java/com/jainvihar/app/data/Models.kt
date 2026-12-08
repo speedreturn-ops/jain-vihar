@@ -200,6 +200,7 @@ data class TirthUpdate(
     val reporter: String,
     val submittedAt: Long,
     val status: Status = Status.PENDING,
+    val photoPath: String? = null,
 )
 
 @Serializable

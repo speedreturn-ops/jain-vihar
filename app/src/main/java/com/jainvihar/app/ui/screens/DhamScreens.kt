@@ -308,6 +308,7 @@ fun AddDhamScreen(onBack: () -> Unit) {
             city.isBlank() && village.isBlank() -> "Enter the village or city"
             state.isBlank() -> "Enter the state"
             la == null || ln == null || la !in -90.0..90.0 || ln !in -180.0..180.0 -> "Add the location (use my location, or type latitude and longitude)"
+            photoPath == null -> "A photo of the place is required"
             reporter.isBlank() -> "Enter your name"
             !canStay && !canAahar -> "Choose stay, aahar or both"
             phone.isNotBlank() && !agreed -> "Please confirm the owner agrees to share this number"
@@ -385,7 +386,7 @@ fun AddDhamScreen(onBack: () -> Unit) {
                 }
             }
             SectionCard {
-                Text(tr("Photo"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Photo * (required)"), style = MaterialTheme.typography.titleMedium)
                 val p = photoPath
                 if (p != null) {
                     AsyncImage(model = File(p), contentDescription = "Photo", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(12.dp)))

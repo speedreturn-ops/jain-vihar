@@ -196,6 +196,7 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
             isNew && name.isBlank() -> "Enter the name or group"
             la == null || ln == null -> "Pin the location on the map"
             place.isBlank() -> "Enter the village / place name"
+            photoPath == null -> "A photo is required. Use the camera or gallery."
             reporter.isBlank() -> "Enter your name"
             !agreed -> "Please tick the confirmation box"
             walking && !hasLocationPermission(context) -> "Allow location access to share your live location"
@@ -339,9 +340,9 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
 
             // ---- Photo ----
             SectionCard {
-                Text(tr("Photo verification"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Photo * (required)"), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    tr("A photo helps admins verify the report faster. Please take photos respectfully and only where permitted."),
+                    tr("A photo is required so admins can verify the report. Please take photos respectfully and only where permitted."),
                     style = MaterialTheme.typography.bodySmall, color = Muted,
                 )
                 val p = photoPath
