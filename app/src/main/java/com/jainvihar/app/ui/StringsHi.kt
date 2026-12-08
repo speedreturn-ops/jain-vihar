@@ -2,20 +2,20 @@ package com.jainvihar.app.ui
 
 /** Hindi UI strings. Needs review by a native speaker before release. */
 val HiStrings: Map<String, String> = mapOf(
-    "Map" to "नक्शा", "Maharaj Ji" to "महाराज जी", "Seva" to "सेवा", "Tirth" to "तीर्थ", "Profile" to "प्रोफ़ाइल",
+    "Map" to "नक्शा", "Maharaj Ji" to "महाराज जी", "Sangh" to "संघ", "Sangh on Vihar" to "विहार पर संघ", "Seva" to "सेवा", "Tirth" to "तीर्थ", "Profile" to "प्रोफ़ाइल",
     "Vihar Map" to "विहार नक्शा", "Maharaj Ji & Mata Ji on Vihar" to "विहार में महाराज जी व माता जी",
     "Tirth Directory" to "तीर्थ निर्देशिका", "Seva Board" to "सेवा बोर्ड", "Jai Jinendra 🙏" to "जय जिनेन्द्र 🙏",
     "Report" to "रिपोर्ट", "Report a sighting" to "दर्शन की सूचना दें", "Report sighting" to "सूचना भेजें",
     "Verified" to "सत्यापित", "Pending" to "प्रतीक्षारत", "Rejected" to "अस्वीकृत", "Verified only" to "केवल सत्यापित",
     "All" to "सभी", "Back" to "वापस", "Cancel" to "रद्द करें", "Close" to "बंद करें", "Save" to "सहेजें", "Saved" to "सहेजा गया",
     "Send" to "भेजें", "Share" to "साझा करें", "Call" to "कॉल", "Directions" to "मार्ग", "Get directions" to "मार्ग देखें",
-    "Search Tirth, city or state" to "तीर्थ, शहर या राज्य खोजें", "Search name, sangh, parampara" to "नाम, समुदाय, संप्रदाय खोजें",
+    "Search Tirth, city or state" to "तीर्थ, शहर या राज्य खोजें", "Search name or Sangh" to "नाम, समुदाय, संप्रदाय खोजें",
     "Facilities" to "सुविधाएँ", "Facilities available" to "उपलब्ध सुविधाएँ",
     "Bhojanshala" to "भोजनशाला", "Dharmshala" to "धर्मशाला", "Medical" to "चिकित्सा",
     "Library" to "पुस्तकालय", "Parking" to "पार्किंग", "Water" to "पानी", "Accessible" to "सुगम्य",
     "Aahar" to "आहार", "Vihar sevak" to "विहार सेवक", "Stay" to "ठहराव", "Other" to "अन्य",
     "Acharya Shree" to "आचार्य श्री", "Mata Ji" to "माता जी", "Aryika Mata Ji" to "आर्यिका माता जी",
-    "Digambar" to "दिगम्बर", "Terapanthi" to "तेरापंथी",
+    "Digambar" to "दिगम्बर",
     "Nearest to me" to "मेरे सबसे पास", "Plan yatra" to "यात्रा बनाएँ", "Plan your Yatra" to "अपनी यात्रा बनाएँ",
     "Save for yatra" to "यात्रा के लिए सहेजें", "Open route in Maps" to "मैप्स में मार्ग खोलें",
     "Follow for updates" to "अपडेट के लिए फ़ॉलो करें", "Following" to "फ़ॉलो कर रहे हैं",

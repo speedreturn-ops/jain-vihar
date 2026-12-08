@@ -80,7 +80,6 @@ fun AddTirthScreen(onBack: () -> Unit) {
     var pincode by rememberSaveable { mutableStateOf("") }
     var address by rememberSaveable { mutableStateOf("") }
     var state by rememberSaveable { mutableStateOf("") }
-    var sect by rememberSaveable { mutableStateOf("") }
     var abhishek by rememberSaveable { mutableStateOf("") }
     var darshan by rememberSaveable { mutableStateOf("") }
     var bhojan by rememberSaveable { mutableStateOf("") }
@@ -156,7 +155,7 @@ fun AddTirthScreen(onBack: () -> Unit) {
             NewTirth(
                 id = UUID.randomUUID().toString().take(12), name = name.trim(), city = city.trim().ifBlank { village.trim() }, state = state.trim(),
                 area = area.trim(), village = village.trim(), taluka = taluka.trim(), district = district.trim(), pincode = pincode.trim(), address = address.trim(),
-                lat = la, lng = ln, sect = sect.trim(), description = description.trim(),
+                lat = la, lng = ln, description = description.trim(),
                 abhishekTime = abhishek.trim(), darshanTime = darshan.trim(), bhojanTime = bhojan.trim(), stayNote = stayNote.trim(),
                 facilities = facilities.value.toList(), phone = phone.trim(), photoPath = photoPath,
                 reporter = reporter.trim(), submittedAt = System.currentTimeMillis(),
@@ -173,7 +172,6 @@ fun AddTirthScreen(onBack: () -> Unit) {
         ) {
             SectionCard {
                 OutlinedTextField(name, { name = it }, label = { Text(tr("Tirth name *")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(sect, { sect = it }, label = { Text(tr("Parampara / Panth (optional)")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             }
 
             SectionCard {

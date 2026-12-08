@@ -162,7 +162,7 @@ private fun SightingReviewCard(s: Sighting) {
         Text(m?.displayName ?: "Unknown", style = MaterialTheme.typography.titleMedium)
         if (isNewMonk && m != null) {
             Text(
-                "New entry · ${listOf(m.samuday, m.sect).filter { it.isNotBlank() }.joinToString(" · ")} · ${m.thana} in Sangh",
+                "New entry · ${listOf(m.samuday).filter { it.isNotBlank() }.joinToString(" · ")} · ${m.thana} in Sangh",
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary,
             )
         }
@@ -267,7 +267,7 @@ private fun DhamReviewCard(d: ViharDham) {
 private fun NewTirthReviewCard(n: NewTirth) {
     SectionCard {
         Text(n.name, style = MaterialTheme.typography.titleMedium)
-        Text(listOf(n.area, n.village, n.city, n.taluka, n.district, n.state, n.pincode).filter { it.isNotBlank() }.joinToString(", ") + if (n.sect.isNotBlank()) " · ${n.sect}" else "", style = MaterialTheme.typography.bodyLarge)
+        Text(listOf(n.area, n.village, n.city, n.taluka, n.district, n.state, n.pincode).filter { it.isNotBlank() }.joinToString(", "), style = MaterialTheme.typography.bodyLarge)
         if (n.address.isNotBlank()) Text(n.address, style = MaterialTheme.typography.bodySmall)
         Text("${String.format(Locale.US, "%.5f", n.lat)}, ${String.format(Locale.US, "%.5f", n.lng)}", style = MaterialTheme.typography.bodySmall, color = Muted)
         if (n.phone.isNotBlank()) Text(n.phone, style = MaterialTheme.typography.bodyMedium)

@@ -322,7 +322,7 @@ private fun TirthCard(
                 Column(Modifier.weight(1f)) {
                     Text(t.name, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        listOf(listOf(t.area, t.city, t.state).filter { it.isNotBlank() }.joinToString(", "), t.sect).filter { it.isNotBlank() }.joinToString(" · ") +
+                        listOf(t.area, t.city, t.state).filter { it.isNotBlank() }.joinToString(", ") +
                             (km?.let { " · ${formatKm(it)} away" } ?: ""),
                         style = MaterialTheme.typography.bodySmall, color = Muted,
                     )

@@ -112,7 +112,7 @@ fun MonksScreen(onOpenMonk: (String) -> Unit, onReport: () -> Unit) {
 
     val rows = data.visibleMonks()
         .filter { m ->
-            query.isBlank() || listOf(m.name, m.title, m.samuday, m.sect).any { it.contains(query.trim(), ignoreCase = true) }
+            query.isBlank() || listOf(m.name, m.title, m.samuday).any { it.contains(query.trim(), ignoreCase = true) }
         }
         .map { m ->
             val v = data.latestVerified(m.id)
@@ -129,7 +129,7 @@ fun MonksScreen(onOpenMonk: (String) -> Unit, onReport: () -> Unit) {
         }
 
     ScreenScaffold(
-        title = tr("Maharaj Ji & Mata Ji on Vihar"),
+        title = tr("Sangh on Vihar"),
         subtitle = "${rows.size} shown · tap for path & directions",
         topLevel = true,
         floatingActionButton = {
@@ -151,7 +151,7 @@ fun MonksScreen(onOpenMonk: (String) -> Unit, onReport: () -> Unit) {
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(tr("Search name, sangh, parampara")) },
+                    placeholder = { Text(tr("Search name or Sangh")) },
                     leadingIcon = { Icon(Icons.Filled.Search, null) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
@@ -215,7 +215,6 @@ private fun MonkCard(m: Monk, s: Sighting?, isVerified: Boolean, km: Double?, on
                         Text(m.displayName, style = MaterialTheme.typography.titleMedium)
                         val meta = listOfNotNull(
                             m.samuday.takeIf { it.isNotBlank() },
-                            m.sect.takeIf { it.isNotBlank() },
                             "${m.thana} in Sangh",
                         ).joinToString(" · ")
                         Text(meta, style = MaterialTheme.typography.bodySmall, color = Muted)

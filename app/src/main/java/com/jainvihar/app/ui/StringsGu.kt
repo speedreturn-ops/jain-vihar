@@ -2,20 +2,20 @@ package com.jainvihar.app.ui
 
 /** Gujarati UI strings. Needs review by a native speaker before release. */
 val GuStrings: Map<String, String> = mapOf(
-    "Map" to "નકશો", "Maharaj Ji" to "મહારાજ જી", "Seva" to "સેવા", "Tirth" to "તીર્થ", "Profile" to "પ્રોફાઇલ",
+    "Map" to "નકશો", "Maharaj Ji" to "મહારાજ જી", "Sangh" to "સંઘ", "Sangh on Vihar" to "વિહાર પર સંઘ", "Seva" to "સેવા", "Tirth" to "તીર્થ", "Profile" to "પ્રોફાઇલ",
     "Vihar Map" to "વિહાર નકશો", "Maharaj Ji & Mata Ji on Vihar" to "વિહારમાં મહારાજ જી અને માતા જી",
     "Tirth Directory" to "તીર્થ નિર્દેશિકા", "Seva Board" to "સેવા બોર્ડ", "Jai Jinendra 🙏" to "જય જિનેન્દ્ર 🙏",
     "Report" to "રિપોર્ટ", "Report a sighting" to "દર્શનની માહિતી આપો", "Report sighting" to "માહિતી મોકલો",
     "Verified" to "ચકાસાયેલ", "Pending" to "બાકી", "Rejected" to "નામંજૂર", "Verified only" to "ફક્ત ચકાસાયેલ",
     "All" to "બધા", "Back" to "પાછળ", "Cancel" to "રદ કરો", "Close" to "બંધ કરો", "Save" to "સાચવો", "Saved" to "સચવાયું",
     "Send" to "મોકલો", "Share" to "શેર કરો", "Call" to "કૉલ", "Directions" to "રસ્તો", "Get directions" to "રસ્તો જુઓ",
-    "Search Tirth, city or state" to "તીર્થ, શહેર કે રાજ્ય શોધો", "Search name, sangh, parampara" to "નામ, સમુદાય, સંપ્રદાય શોધો",
+    "Search Tirth, city or state" to "તીર્થ, શહેર કે રાજ્ય શોધો", "Search name or Sangh" to "નામ, સમુદાય, સંપ્રદાય શોધો",
     "Facilities" to "સુવિધાઓ", "Facilities available" to "ઉપલબ્ધ સુવિધાઓ",
     "Bhojanshala" to "ભોજનશાળા", "Dharmshala" to "ધર્મશાળા", "Medical" to "તબીબી",
     "Library" to "પુસ્તકાલય", "Parking" to "પાર્કિંગ", "Water" to "પાણી", "Accessible" to "સુગમ્ય",
     "Aahar" to "આહાર", "Vihar sevak" to "વિહાર સેવક", "Stay" to "રોકાણ", "Other" to "અન્ય",
     "Acharya Shree" to "આચાર્ય શ્રી", "Mata Ji" to "માતા જી", "Aryika Mata Ji" to "આર્યિકા માતા જી",
-    "Digambar" to "દિગમ્બર", "Terapanthi" to "તેરાપંથી",
+    "Digambar" to "દિગમ્બર",
     "Nearest to me" to "મારી સૌથી નજીક", "Plan yatra" to "યાત્રા બનાવો", "Plan your Yatra" to "તમારી યાત્રા બનાવો",
     "Save for yatra" to "યાત્રા માટે સાચવો", "Open route in Maps" to "મેપ્સમાં રસ્તો ખોલો",
     "Follow for updates" to "અપડેટ માટે ફૉલો કરો", "Following" to "ફૉલો કરી રહ્યા છો",

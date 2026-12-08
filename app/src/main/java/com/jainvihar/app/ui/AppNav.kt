@@ -86,7 +86,7 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 
 private val tabs = listOf(
     Tab(Routes.MAP, "Map", Icons.Filled.Map),
-    Tab(Routes.MONKS, "Maharaj Ji", Icons.AutoMirrored.Filled.DirectionsWalk),
+    Tab(Routes.MONKS, "Sangh", Icons.AutoMirrored.Filled.DirectionsWalk),
     Tab(Routes.SEVA, "Seva", Icons.Filled.VolunteerActivism),
     Tab(Routes.TIRTHS, "Tirth", Icons.Filled.TempleHindu),
     Tab(Routes.MENU, "Menu", Icons.Filled.Menu),

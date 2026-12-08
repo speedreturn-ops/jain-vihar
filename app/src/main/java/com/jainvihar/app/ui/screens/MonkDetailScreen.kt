@@ -134,7 +134,7 @@ fun MonkDetailScreen(
 
     ScreenScaffold(
         title = m.displayName,
-        subtitle = listOf(m.samuday, m.sect).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null },
+        subtitle = listOf(m.samuday).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null },
         onBack = onBack,
         actions = {
             IconButton(onClick = {

@@ -84,7 +84,6 @@ import java.util.Locale
 
 private const val NEW_MONK = "__new__"
 private val titles = listOf("Maharaj Ji", "Mata Ji", "Acharya Shree", "Aryika Mata Ji")
-private val sects = listOf("Bispanth", "Terapanth", "Taranpanth")
 
 @Composable
 fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: () -> Unit) {
@@ -100,7 +99,6 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
     var name by rememberSaveable { mutableStateOf("") }
     var title by rememberSaveable { mutableStateOf("Maharaj Ji") }
     var samuday by rememberSaveable { mutableStateOf("") }
-    var sect by rememberSaveable { mutableStateOf("") }
     var thana by rememberSaveable { mutableStateOf("1") }
 
     // Sighting fields
@@ -209,7 +207,7 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
         if (data.userName.isBlank()) Repo.setUserName(reporter)
         val reportedMonkId = Repo.reportSighting(
             existingMonkId = if (isNew) null else monkId,
-            newMonk = if (isNew) Repo.NewMonk(name, title, samuday, sect, thana.toIntOrNull() ?: 1) else null,
+            newMonk = if (isNew) Repo.NewMonk(name, title, samuday, "", thana.toIntOrNull() ?: 1) else null,
             lat = la, lng = ln,
             place = place, headingTo = headingTo, note = note,
             photoPath = photoPath, reporter = reporter,
@@ -275,15 +273,9 @@ fun ReportScreen(preselectedMonkId: String?, onBack: () -> Unit, onSubmitted: ()
                     )
                     OutlinedTextField(
                         value = samuday, onValueChange = { samuday = it },
-                        label = { Text(tr("Sangh / Parampara (optional)")) },
+                        label = { Text(tr("Sangh name (optional)")) },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
                     )
-                    Text(tr("Sampraday"), style = MaterialTheme.typography.labelLarge, color = Muted)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        sects.forEach { s ->
-                            FilterChip(selected = sect == s, onClick = { sect = if (sect == s) "" else s }, label = { Text(s) })
-                        }
-                    }
                     OutlinedTextField(
                         value = thana, onValueChange = { v -> thana = v.filter { it.isDigit() }.take(3) },
                         label = { Text(tr("Number of members in the Sangh")) },

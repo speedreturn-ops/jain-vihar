@@ -60,6 +60,9 @@ object Cloud {
         private val coll get() = db!!.collection("jainvihar_$name")
         private var firstSnapshot = true
 
+        /** Ids deleted from the web admin page. They are removed here and never pushed back. */
+        private var tombstones: Set<String> = emptySet()
+
         private fun encode(item: T): String {
             if (photo == null || withPhoto == null) return json.encodeToString(ser, item)
             val local = photo.invoke(item)
@@ -68,7 +71,7 @@ object Cloud {
         }
 
         fun write(item: T) {
-            if (!ready) return
+            if (!ready || id(item) in tombstones) return
             val local = photo?.invoke(item)
             if (local != null && File(local).exists()) uploadPhoto(local)
             coll.document(id(item)).set(mapOf("json" to encode(item), "updatedAt" to System.currentTimeMillis()))
@@ -107,13 +110,16 @@ object Cloud {
                     return@addSnapshotListener
                 }
                 if (snap == null) return@addSnapshotListener
-                val remote = snap.documents.mapNotNull { doc ->
+                val gone = snap.documents.filter { it.getBoolean("deleted") == true }.map { it.id }.toSet()
+                tombstones = gone
+                val remote = snap.documents.filter { it.id !in gone }.mapNotNull { doc ->
                     try { normalize(json.decodeFromString(ser, doc.getString("json") ?: return@mapNotNull null)) } catch (e: Exception) { null }
                 }
                 Repo.mergeRemote { d ->
                     val cur = LinkedHashMap<String, T>()
                     get(d).forEach { cur[id(it)] = it }
                     var changed = false
+                    gone.forEach { if (cur.remove(it) != null) changed = true }
                     remote.forEach { r ->
                         if (cur[id(r)] != r) { cur[id(r)] = r; changed = true }
                     }
@@ -122,7 +128,7 @@ object Cloud {
                 if (firstSnapshot && !snap.metadata.isFromCache) {
                     firstSnapshot = false
                     // Items that were created on this phone before sharing existed.
-                    val remoteIds = remote.map(id).toSet()
+                    val remoteIds = remote.map(id).toSet() + gone
                     get(Repo.data.value).forEach { item ->
                         if (!isSample(item) && id(item) !in remoteIds && id(item) !in seedIds) write(item)
                     }

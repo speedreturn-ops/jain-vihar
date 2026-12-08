@@ -131,7 +131,6 @@ fun TirthDetailScreen(tirthId: String, onBack: () -> Unit, onSuggest: () -> Unit
             }
 
             SectionCard {
-                if (t.sect.isNotBlank()) Text(t.sect, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
                 if (t.description.isNotBlank()) Text(t.description, style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
