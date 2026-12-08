@@ -94,7 +94,7 @@ fun MapScreen(
 
     var showPending by rememberSaveable { mutableStateOf(true) }
     var showTirths by rememberSaveable { mutableStateOf(true) }
-    var showDhams by rememberSaveable { mutableStateOf(false) }
+    var showDhams by rememberSaveable { mutableStateOf(true) }
     var selection by remember { mutableStateOf<Selection?>(null) }
     var me by remember { mutableStateOf<GeoPoint?>(null) }
     var focus by remember { mutableStateOf<GeoPoint?>(null) }

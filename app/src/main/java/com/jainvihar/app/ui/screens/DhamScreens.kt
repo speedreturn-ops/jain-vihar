@@ -95,6 +95,14 @@ private fun facts(d: ViharDham): String = buildList {
 /** Places where the Sangh can stay and take aahar during Vihar. */
 @Composable
 fun DhamListScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onAdd: () -> Unit) {
+    ScreenScaffold(title = tr("Vihar Dham"), subtitle = tr("Places for Sangh stay and aahar"), onBack = onBack) { padding ->
+        DhamListBody(onOpen, onAdd, Modifier.padding(padding))
+    }
+}
+
+/** The Vihar Dham list without a scaffold, so it can sit inside the Tirth tab. */
+@Composable
+fun DhamListBody(onOpen: (String) -> Unit, onAdd: () -> Unit, modifier: Modifier = Modifier) {
     val data by Repo.data.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -117,8 +125,8 @@ fun DhamListScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onAdd: () -> Un
         .filter { q.isEmpty() || it.name.contains(q, true) || it.city.contains(q, true) || it.village.contains(q, true) || it.state.contains(q, true) }
         .let { l -> me?.let { m -> l.sortedBy { distanceKm(m.first, m.second, it.lat, it.lng) } } ?: l.sortedBy { it.name.lowercase() } }
 
-    ScreenScaffold(title = tr("Vihar Dham"), subtitle = tr("Places for Sangh stay and aahar"), onBack = onBack) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    run {
+        Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionCard {
                 Text(
                     tr("Vihar Dham are places on the Vihar route where Maharaj Ji and Mata Ji's Sangh can rest and take aahar. They can be a Jain place, a home, or another religion's place. Use a place only after talking to the owner."),

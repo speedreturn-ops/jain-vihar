@@ -162,7 +162,8 @@ private fun MainShell() {
                     onOpenTirth = { nav.navigate(Routes.tirth(it)) },
                     onPlanYatra = { nav.navigate(Routes.YATRA) },
                     onAddTirth = { nav.navigate(Routes.ADD_TIRTH) },
-                    onOpenDhams = { nav.navigate(Routes.DHAMS) },
+                    onOpenDham = { nav.navigate("dham/$it") },
+                    onAddDham = { nav.navigate(Routes.ADD_DHAM) },
                 )
             }
             composable(Routes.SEVA) {

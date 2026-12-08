@@ -71,7 +71,7 @@ import com.jainvihar.app.ui.theme.Saffron
 import kotlinx.coroutines.launch
 
 @Composable
-fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAddTirth: () -> Unit, onOpenDhams: () -> Unit) {
+fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAddTirth: () -> Unit, onOpenDham: (String) -> Unit, onAddDham: () -> Unit) {
     val data by Repo.data.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -81,6 +81,7 @@ fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAd
     var facilityName by rememberSaveable { mutableStateOf<String?>(null) }
     var savedOnly by rememberSaveable { mutableStateOf(false) }
     var openCities by rememberSaveable { mutableStateOf("") }
+    var mode by rememberSaveable { mutableStateOf(0) } // 0 = Tirths, 1 = Vihar Dham
     var myLat by remember { mutableStateOf<Double?>(null) }
     var myLng by remember { mutableStateOf<Double?>(null) }
     var locating by remember { mutableStateOf(false) }
@@ -114,13 +115,13 @@ fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAd
 
     ScreenScaffold(
         title = tr("Tirth Directory"),
-        subtitle = tr("Pilgrimage sites, lodging & bhojan"),
+        subtitle = if (mode == 0) tr("Pilgrimage sites, lodging & bhojan") else tr("Places for Sangh stay and aahar"),
         topLevel = true,
         actions = {
-            IconButton(onClick = onAddTirth) { Icon(Icons.Filled.Add, "Add a new Tirth") }
+            IconButton(onClick = if (mode == 0) onAddTirth else onAddDham) { Icon(Icons.Filled.Add, if (mode == 0) "Add a new Tirth" else "Add a Vihar Dham") }
         },
         floatingActionButton = {
-            androidx.compose.material3.ExtendedFloatingActionButton(
+            if (mode == 0) androidx.compose.material3.ExtendedFloatingActionButton(
                 onClick = onPlanYatra,
                 icon = { Icon(Icons.Filled.Route, null) },
                 text = { Text(tr("Plan trip") + if (data.savedTirthIds.isNotEmpty()) " (${data.savedTirthIds.size})" else "") },
@@ -128,8 +129,21 @@ fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAd
             )
         },
     ) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
+        Column(Modifier.fillMaxSize().padding(padding)) {
+        androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            androidx.compose.material3.SegmentedButton(
+                selected = mode == 0, onClick = { mode = 0 },
+                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(0, 2),
+            ) { Text(tr("Tirths")) }
+            androidx.compose.material3.SegmentedButton(
+                selected = mode == 1, onClick = { mode = 1 },
+                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(1, 2),
+            ) { Text(tr("Vihar Dham")) }
+        }
+        if (mode == 1) {
+            DhamListBody(onOpen = onOpenDham, onAdd = onAddDham, modifier = Modifier.weight(1f))
+        } else LazyColumn(
+            Modifier.fillMaxWidth().weight(1f),
             contentPadding = PaddingValues(bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -153,9 +167,6 @@ fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAd
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    item {
-                        FilterChip(selected = false, onClick = onOpenDhams, label = { Text(tr("Vihar Dham")) })
-                    }
                     item {
                         FilterChip(
                             selected = myLat != null,
@@ -256,6 +267,7 @@ fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAd
                     }
                 }
             }
+        }
         }
     }
 }
