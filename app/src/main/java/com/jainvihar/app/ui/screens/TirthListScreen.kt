@@ -26,6 +26,8 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
@@ -55,6 +57,7 @@ import com.jainvihar.app.data.Facility
 import com.jainvihar.app.data.Repo
 import com.jainvihar.app.data.Tirth
 import com.jainvihar.app.data.distanceKm
+import com.jainvihar.app.data.cityKey
 import com.jainvihar.app.ui.components.EmptyState
 import com.jainvihar.app.ui.components.FacilityBadge
 import com.jainvihar.app.ui.components.LocationPermissions
@@ -77,6 +80,7 @@ fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAd
     var state by rememberSaveable { mutableStateOf<String?>(null) }
     var facilityName by rememberSaveable { mutableStateOf<String?>(null) }
     var savedOnly by rememberSaveable { mutableStateOf(false) }
+    var openCities by rememberSaveable { mutableStateOf("") }
     var myLat by remember { mutableStateOf<Double?>(null) }
     var myLng by remember { mutableStateOf<Double?>(null) }
     var locating by remember { mutableStateOf(false) }
@@ -100,7 +104,7 @@ fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAd
     val lat = myLat
     val lng = myLng
     val results = data.tirths
-        .filter { t -> q.isEmpty() || t.name.contains(q, true) || t.city.contains(q, true) || t.state.contains(q, true) }
+        .filter { t -> q.isEmpty() || listOf(t.name, t.city, t.area, t.village, t.taluka, t.district, t.state, t.pincode).any { it.contains(q, true) } }
         .filter { state == null || it.state == state }
         .filter { facility == null || facility in it.facilities }
         .filter { !savedOnly || it.id in data.savedTirthIds }
@@ -134,7 +138,7 @@ fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAd
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    placeholder = { Text(tr("Search Tirth, city or state")) },
+                    placeholder = { Text(tr("Search temple, area, city, district or state")) },
                     leadingIcon = { Icon(Icons.Filled.Search, null) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
@@ -206,25 +210,73 @@ fun TirthListScreen(onOpenTirth: (String) -> Unit, onPlanYatra: () -> Unit, onAd
                     )
                 }
             }
-            items(results, key = { it.id }) { t ->
-                val firstOfLetter = lat == null &&
-                    results.indexOfFirst { it.name.trim().take(1).uppercase() == t.name.trim().take(1).uppercase() } == results.indexOf(t)
-                if (firstOfLetter) {
-                    Text(
-                        t.name.trim().take(1).uppercase(),
-                        style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.padding(start = 20.dp, top = 6.dp),
-                    )
+            if (lat != null && lng != null) {
+                // Nearest-first: a flat list, one row per temple.
+                items(results, key = { it.id }) { t ->
+                    TirthCard(
+                        t = t, km = distanceKm(lat, lng, t.lat, t.lng), saved = t.id in data.savedTirthIds,
+                        modifier = Modifier.padding(horizontal = 16.dp), onToggleSaved = { Repo.toggleSavedTirth(t.id) },
+                    ) { onOpenTirth(t.id) }
                 }
-                val km = if (lat != null && lng != null) distanceKm(lat, lng, t.lat, t.lng) else null
-                TirthCard(
-                    t = t,
-                    km = km,
-                    saved = t.id in data.savedTirthIds,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    onToggleSaved = { Repo.toggleSavedTirth(t.id) },
-                ) { onOpenTirth(t.id) }
+            } else {
+                val groups = results.groupBy { it.cityKey() }.values
+                    .map { list -> list.sortedBy { it.name.trim().lowercase() } }
+                    .sortedBy { it.first().city.trim().lowercase() }
+                val openSet = openCities.split("||").filter { it.isNotEmpty() }.toSet()
+                var lastLetter = ""
+                groups.forEach { temples ->
+                    val first = temples.first()
+                    val key = first.cityKey()
+                    val letter = first.city.trim().take(1).uppercase()
+                    val showLetter = letter != lastLetter
+                    lastLetter = letter
+                    val expanded = key in openSet || q.isNotEmpty() || temples.size == 1
+                    item(key = "c-$key") {
+                        if (showLetter) {
+                            Text(letter, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(start = 20.dp, top = 6.dp))
+                        }
+                        if (temples.size > 1) {
+                            CityHeader(
+                                city = first.city, state = first.state,
+                                district = first.district, count = temples.size, expanded = expanded,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            ) {
+                                openCities = (if (key in openSet) openSet - key else openSet + key).joinToString("||")
+                            }
+                        }
+                    }
+                    if (expanded) {
+                        items(temples, key = { it.id }) { t ->
+                            TirthCard(
+                                t = t, km = null, saved = t.id in data.savedTirthIds,
+                                modifier = Modifier.padding(start = if (temples.size > 1) 28.dp else 16.dp, end = 16.dp),
+                                onToggleSaved = { Repo.toggleSavedTirth(t.id) },
+                            ) { onOpenTirth(t.id) }
+                        }
+                    }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun CityHeader(city: String, state: String, district: String, count: Int, expanded: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Card(
+        modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(city, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "$count Digambar Jain temples" + listOf(district.takeIf { it.isNotBlank() }, state).filterNotNull().joinToString(", ", prefix = " · "),
+                    style = MaterialTheme.typography.bodySmall, color = Muted,
+                )
+            }
+            Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, if (expanded) "Hide temples" else "Show temples")
         }
     }
 }
@@ -257,7 +309,7 @@ private fun TirthCard(
                 Column(Modifier.weight(1f)) {
                     Text(t.name, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        listOf("${t.city}, ${t.state}", t.sect).filter { it.isNotBlank() }.joinToString(" · ") +
+                        listOf(listOf(t.area, t.city, t.state).filter { it.isNotBlank() }.joinToString(", "), t.sect).filter { it.isNotBlank() }.joinToString(" · ") +
                             (km?.let { " · ${formatKm(it)} away" } ?: ""),
                         style = MaterialTheme.typography.bodySmall, color = Muted,
                     )

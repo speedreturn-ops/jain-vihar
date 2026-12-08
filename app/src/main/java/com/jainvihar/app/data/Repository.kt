@@ -254,6 +254,7 @@ object Repo {
             sect = n.sect, description = n.description, facilities = n.facilities, phone = n.phone,
             lastVerified = System.currentTimeMillis(), photoPath = n.photoPath,
             abhishekTime = n.abhishekTime, darshanTime = n.darshanTime, bhojanTime = n.bhojanTime, stayNote = n.stayNote,
+            area = n.area, village = n.village, taluka = n.taluka, district = n.district, pincode = n.pincode, address = n.address,
         ) else d.tirths
         d.copy(newTirths = list, tirths = tirths)
     }

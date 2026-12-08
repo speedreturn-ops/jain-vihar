@@ -73,6 +73,12 @@ fun AddTirthScreen(onBack: () -> Unit) {
 
     var name by rememberSaveable { mutableStateOf("") }
     var city by rememberSaveable { mutableStateOf("") }
+    var area by rememberSaveable { mutableStateOf("") }
+    var village by rememberSaveable { mutableStateOf("") }
+    var taluka by rememberSaveable { mutableStateOf("") }
+    var district by rememberSaveable { mutableStateOf("") }
+    var pincode by rememberSaveable { mutableStateOf("") }
+    var address by rememberSaveable { mutableStateOf("") }
     var state by rememberSaveable { mutableStateOf("") }
     var sect by rememberSaveable { mutableStateOf("") }
     var abhishek by rememberSaveable { mutableStateOf("") }
@@ -134,7 +140,8 @@ fun AddTirthScreen(onBack: () -> Unit) {
         val ln = lngText.trim().toDoubleOrNull()
         val error = when {
             name.isBlank() -> "Enter the Tirth name"
-            city.isBlank() || state.isBlank() -> "Enter the city and state"
+            city.isBlank() && village.isBlank() -> "Enter the city or village"
+            state.isBlank() -> "Enter the state"
             la == null || ln == null || la !in -90.0..90.0 || ln !in -180.0..180.0 -> "Add the location (use my location, or type latitude and longitude)"
             reporter.isBlank() -> "Enter your name"
             else -> null
@@ -146,7 +153,8 @@ fun AddTirthScreen(onBack: () -> Unit) {
         Repo.setUserName(reporter)
         Repo.submitNewTirth(
             NewTirth(
-                id = UUID.randomUUID().toString().take(12), name = name.trim(), city = city.trim(), state = state.trim(),
+                id = UUID.randomUUID().toString().take(12), name = name.trim(), city = city.trim().ifBlank { village.trim() }, state = state.trim(),
+                area = area.trim(), village = village.trim(), taluka = taluka.trim(), district = district.trim(), pincode = pincode.trim(), address = address.trim(),
                 lat = la, lng = ln, sect = sect.trim(), description = description.trim(),
                 abhishekTime = abhishek.trim(), darshanTime = darshan.trim(), bhojanTime = bhojan.trim(), stayNote = stayNote.trim(),
                 facilities = facilities.value.toList(), phone = phone.trim(), photoPath = photoPath,
@@ -164,9 +172,26 @@ fun AddTirthScreen(onBack: () -> Unit) {
         ) {
             SectionCard {
                 OutlinedTextField(name, { name = it }, label = { Text(tr("Tirth name *")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(city, { city = it }, label = { Text(tr("City / village *")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(state, { state = it }, label = { Text(tr("State *")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(sect, { sect = it }, label = { Text(tr("Parampara / Panth (optional)")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            }
+
+            SectionCard {
+                Text(tr("Where is it?"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("A city can have many Digambar Jain temples. Give the area so visitors can tell them apart."), style = MaterialTheme.typography.bodySmall, color = Muted)
+                OutlinedTextField(area, { area = it }, label = { Text(tr("Area / locality / colony")) }, placeholder = { Text("e.g. Fatehgunj") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(city, { city = it }, label = { Text(tr("City / town *")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(village, { village = it }, label = { Text(tr("Village (if in a village)")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(taluka, { taluka = it }, label = { Text(tr("Taluka / Tehsil")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(district, { district = it }, label = { Text(tr("District")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(state, { state = it }, label = { Text(tr("State *")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(
+                    pincode, { pincode = it.filter { c -> c.isDigit() }.take(6) }, label = { Text(tr("Pincode")) }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                OutlinedTextField(address, { address = it }, label = { Text(tr("Street address / landmark")) }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+            }
+
+            SectionCard {
                 OutlinedTextField(
                     phone, { phone = it }, label = { Text(tr("Office contact")) }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),

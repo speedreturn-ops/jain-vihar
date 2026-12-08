@@ -263,7 +263,8 @@ private fun DhamReviewCard(d: ViharDham) {
 private fun NewTirthReviewCard(n: NewTirth) {
     SectionCard {
         Text(n.name, style = MaterialTheme.typography.titleMedium)
-        Text("${n.city}, ${n.state}${if (n.sect.isNotBlank()) " · ${n.sect}" else ""}", style = MaterialTheme.typography.bodyLarge)
+        Text(listOf(n.area, n.village, n.city, n.taluka, n.district, n.state, n.pincode).filter { it.isNotBlank() }.joinToString(", ") + if (n.sect.isNotBlank()) " · ${n.sect}" else "", style = MaterialTheme.typography.bodyLarge)
+        if (n.address.isNotBlank()) Text(n.address, style = MaterialTheme.typography.bodySmall)
         Text("${String.format(Locale.US, "%.5f", n.lat)}, ${String.format(Locale.US, "%.5f", n.lng)}", style = MaterialTheme.typography.bodySmall, color = Muted)
         if (n.phone.isNotBlank()) Text(n.phone, style = MaterialTheme.typography.bodyMedium)
         if (n.facilities.isNotEmpty()) Text(n.facilities.filter { !it.hidden }.joinToString { it.label }, style = MaterialTheme.typography.bodySmall)

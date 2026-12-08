@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,6 +58,9 @@ import com.jainvihar.app.data.Repo
 import com.jainvihar.app.data.Status
 import com.jainvihar.app.data.Tirth
 import com.jainvihar.app.data.tirth
+import com.jainvihar.app.data.fullPlace
+import com.jainvihar.app.data.localityLine
+import com.jainvihar.app.data.templesInCity
 import com.jainvihar.app.ui.components.BottomSpace
 import com.jainvihar.app.ui.components.EmptyState
 import com.jainvihar.app.ui.components.FacilityBadge
@@ -73,7 +77,7 @@ import com.jainvihar.app.ui.theme.Muted
 import org.osmdroid.util.GeoPoint
 
 @Composable
-fun TirthDetailScreen(tirthId: String, onBack: () -> Unit, onSuggest: () -> Unit) {
+fun TirthDetailScreen(tirthId: String, onBack: () -> Unit, onSuggest: () -> Unit, onOpenTirth: (String) -> Unit = {}) {
     val data by Repo.data.collectAsState()
     val context = LocalContext.current
     val t = data.tirth(tirthId)
@@ -90,7 +94,7 @@ fun TirthDetailScreen(tirthId: String, onBack: () -> Unit, onSuggest: () -> Unit
     val saved = tirthId in data.savedTirthIds
     ScreenScaffold(
         title = t.name,
-        subtitle = "${t.city}, ${t.state}",
+        subtitle = t.fullPlace(),
         onBack = onBack,
         actions = {
             IconButton(onClick = {
@@ -223,6 +227,21 @@ fun TirthDetailScreen(tirthId: String, onBack: () -> Unit, onSuggest: () -> Unit
             }
             if (pendingUpdates > 0) {
                 Text("$pendingUpdates suggested update(s) awaiting admin review", style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+            val others = data.templesInCity(t).filter { it.id != t.id }
+            if (others.isNotEmpty()) {
+                SectionCard {
+                    Text("${others.size + 1} Digambar Jain temples in ${t.city}", style = MaterialTheme.typography.titleMedium)
+                    others.forEach { o ->
+                        Column(Modifier.fillMaxWidth().clickable { onOpenTirth(o.id) }.padding(vertical = 4.dp)) {
+                            Text(o.name, style = MaterialTheme.typography.titleSmall)
+                            Text(o.localityLine(), style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
+                    }
+                }
+            }
+            if (t.address.isNotBlank()) {
+                SectionCard { Text(t.address, style = MaterialTheme.typography.bodyMedium) }
             }
             BottomSpace()
         }

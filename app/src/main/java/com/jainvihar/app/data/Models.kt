@@ -112,6 +112,14 @@ data class Tirth(
     val darshanTime: String = "",
     val bhojanTime: String = "",
     val stayNote: String = "",
+    /** Locality inside the city, e.g. "Fatehgunj". A city can have many temples in different areas. */
+    val area: String = "",
+    val village: String = "",
+    val taluka: String = "",
+    val district: String = "",
+    val pincode: String = "",
+    /** Street address or landmark. */
+    val address: String = "",
 )
 
 @Serializable
@@ -168,6 +176,14 @@ data class NewTirth(
     val darshanTime: String = "",
     val bhojanTime: String = "",
     val stayNote: String = "",
+    /** Locality inside the city, e.g. "Fatehgunj". A city can have many temples in different areas. */
+    val area: String = "",
+    val village: String = "",
+    val taluka: String = "",
+    val district: String = "",
+    val pincode: String = "",
+    /** Street address or landmark. */
+    val address: String = "",
     val reporter: String,
     val submittedAt: Long,
     val status: Status = Status.PENDING,
@@ -497,3 +513,21 @@ fun AppData.visibleDhams(): List<ViharDham> = dhams.filter {
 }
 
 fun AppData.pendingDhams(): List<ViharDham> = dhams.filter { it.status == Status.PENDING }
+
+/** Full place line: area, village, city, taluka, district, state, pincode. */
+fun Tirth.fullPlace(): String = listOf(
+    area, village, city,
+    if (taluka.isNotBlank()) "Tal. $taluka" else "",
+    if (district.isNotBlank()) "Dist. $district" else "",
+    state, pincode,
+).filter { it.isNotBlank() }.distinct().joinToString(", ")
+
+/** Short line used on cards: locality and city. */
+fun Tirth.localityLine(): String = listOf(area, city).filter { it.isNotBlank() }.distinct().joinToString(", ")
+
+/** Key that groups temples of one city. */
+fun Tirth.cityKey(): String = city.trim().lowercase() + "|" + state.trim().lowercase()
+
+/** Other temples in the same city, A to Z. */
+fun AppData.templesInCity(t: Tirth): List<Tirth> =
+    tirths.filter { it.cityKey() == t.cityKey() }.sortedBy { it.name.trim().lowercase() }

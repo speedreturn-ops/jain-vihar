@@ -245,6 +245,7 @@ private fun MainShell() {
                     tirthId = id,
                     onBack = { nav.popBackStack() },
                     onSuggest = { nav.navigate(Routes.suggest(id)) },
+                    onOpenTirth = { nav.navigate(Routes.tirth(it)) },
                 )
             }
             composable(

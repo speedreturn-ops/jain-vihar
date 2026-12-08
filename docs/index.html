@@ -139,7 +139,7 @@ function renderApprovals() {
   const sel = a => (showReviewed ? a : pend(a)).sort((x,y) => (y.submittedAt||y.reportedAt||y.createdAt||0) - (x.submittedAt||x.reportedAt||x.createdAt||0));
   const sec = (title, list, fn) => { h += `<h2>${title} (${pend(list).length} waiting)</h2>`; const s = sel(list); h += s.length ? s.map(fn).join("") : `<p class="muted">Nothing here.</p>`; };
 
-  sec("New Tirths", arr("newtirths"), n => card(n, `<h3>${esc(n.name)}</h3><div class="muted">${esc(n.city)}, ${esc(n.state)} · ${esc(n.sect)} · by ${esc(n.reporter)} · ${ago(n.submittedAt)}</div>${tirthDetail(n)}${photoTag(n.photoPath)}${mapLink(n)}`, "newtirths"));
+  sec("New Tirths", arr("newtirths"), n => card(n, `<h3>${esc(n.name)}</h3><div class="muted">${esc([n.area,n.village,n.city,n.taluka,n.district,n.state,n.pincode].filter(Boolean).join(", "))} · ${esc(n.sect)} · by ${esc(n.reporter)} · ${ago(n.submittedAt)}</div>${tirthDetail(n)}${photoTag(n.photoPath)}${mapLink(n)}`, "newtirths"));
   sec("Tirth updates", arr("tirthupdates"), u => { const t = data.tirths.get(u.tirthId); return card(u, `<h3>Update for ${esc(t ? t.name : u.tirthId)}</h3><div class="muted">by ${esc(u.reporter)} · ${ago(u.submittedAt)}</div><div>Phone: ${esc(u.phone) || "–"}</div><div>Facilities: ${esc((u.facilities||[]).map(f=>FAC[f]||f).join(", ")) || "–"}</div><div>${esc(u.note)}</div>`, "tirthupdates"); });
   sec("Vihar Dham", arr("dhams"), d => card(d, `<h3>${esc(d.name)}</h3><div class="muted">${esc(d.kind)} · ${esc([d.village,d.city,d.state].filter(Boolean).join(", "))} · by ${esc(d.reporter)} · ${ago(d.submittedAt)}</div><div>Stay: ${d.canStay ? "yes" + (d.capacity ? " (" + d.capacity + ")" : "") : "no"} · Aahar: ${d.canAahar ? "yes" : "no"}</div><div>Contact: ${esc(d.contactName)} ${esc(d.phone)}</div><div>${esc(d.notes)}</div>${photoTag(d.photoPath)}${mapLink(d)}<div class="muted">Call the owner to confirm they agree before approving.</div>`, "dhams"));
   sec("Sightings (Maharaj Ji / Mata Ji)", arr("sightings"), s => { const mk = data.monks.get(s.monkId); return card(s, `<h3>${esc(mk ? (mk.title + " " + mk.name) : s.monkId)}</h3><div class="muted">${esc(s.place)} → ${esc(s.headingTo)} · by ${esc(s.reporter)} · ${ago(s.reportedAt)}</div><div>${esc(s.note)}</div>${photoTag(s.photoPath)}${mapLink(s)}<div class="muted">Confirmed by ${(s.confirmedBy||[]).length} · disputed by ${(s.disputedBy||[]).length}</div>`, "sightings"); });
@@ -158,7 +158,7 @@ window.review = async (kind, id, ok) => {
   const status = ok ? "VERIFIED" : "REJECTED", now = Date.now();
   try {
     if (kind === "newtirths") {
-      if (ok) await save("tirths", {id:"t_"+o.id,name:o.name,city:o.city,state:o.state,lat:o.lat,lng:o.lng,sect:o.sect,description:o.description,facilities:o.facilities,phone:o.phone,lastVerified:now,photoPath:o.photoPath??null,abhishekTime:o.abhishekTime||"",darshanTime:o.darshanTime||"",bhojanTime:o.bhojanTime||"",stayNote:o.stayNote||""});
+      if (ok) await save("tirths", {id:"t_"+o.id,name:o.name,city:o.city,state:o.state,lat:o.lat,lng:o.lng,sect:o.sect,description:o.description,facilities:o.facilities,phone:o.phone,lastVerified:now,photoPath:o.photoPath??null,abhishekTime:o.abhishekTime||"",darshanTime:o.darshanTime||"",bhojanTime:o.bhojanTime||"",stayNote:o.stayNote||"",area:o.area||"",village:o.village||"",taluka:o.taluka||"",district:o.district||"",pincode:o.pincode||"",address:o.address||""});
       await save(kind, {...o, status});
     } else if (kind === "tirthupdates") {
       if (ok) { const t = data.tirths.get(o.tirthId); if (t) await save("tirths", {...t, phone:o.phone || t.phone, facilities:o.facilities, lastVerified:now}); }
@@ -186,7 +186,10 @@ function renderForm() {
   $("#main").innerHTML = `<div class="card"><h3>${t ? "Edit " + esc(t.name) : "Add a Tirth"}</h3>
   <p class="muted">Saved Tirths appear on every phone within seconds. Tip: in Google Maps, right-click the place and click the coordinates to copy them, then paste into the location box.</p>
   <div class="row"><div><label>Tirth name *</label><input id="f_name" value="${v("name")}"></div><div><label>Sangh / Parampara</label><input id="f_sect" value="${v("sect") || (t ? "" : "Digambar")}"></div></div>
-  <div class="row"><div><label>City / village *</label><input id="f_city" value="${v("city")}"></div><div><label>State *</label><input id="f_state" value="${v("state")}"></div></div>
+  <p class="muted">A city can have many temples. Fill the <b>area</b> so people can tell them apart (e.g. Vadodara – Fatehgunj, Alkapuri, Karelibaug).</p>
+  <div class="row"><div><label>Area / locality</label><input id="f_area" value="${v("area")}"></div><div><label>City / town *</label><input id="f_city" value="${v("city")}"></div><div><label>Village</label><input id="f_village" value="${v("village")}"></div></div>
+  <div class="row"><div><label>Taluka / Tehsil</label><input id="f_taluka" value="${v("taluka")}"></div><div><label>District</label><input id="f_district" value="${v("district")}"></div><div><label>State *</label><input id="f_state" value="${v("state")}"></div><div><label>Pincode</label><input id="f_pin" value="${v("pincode")}"></div></div>
+  <label>Street address / landmark</label><input id="f_addr" value="${v("address")}">
   <div class="row"><div><label>Location: paste "lat, lng" *</label><input id="f_ll" placeholder="26.6790, 76.9300" value="${t ? t.lat + ", " + t.lng : ""}"></div><div><label>Phone</label><input id="f_phone" value="${v("phone")}"></div></div>
   <label>Details</label><textarea id="f_desc">${v("description")}</textarea>
   <label>Facilities</label><div class="chips">${Object.entries(FAC).map(([k,l]) => `<label><input type="checkbox" class="fac" value="${k}" ${fac.has(k)?"checked":""}> ${l}</label>`).join("")}</div>
@@ -202,11 +205,11 @@ window.saveTirth = async () => {
   if (!g("f_name") || !g("f_city") || !g("f_state")) return alert("Name, city and state are required");
   if (!ll) return alert("Enter location as: latitude, longitude");
   const old = editing ? data.tirths.get(editing) : null;
-  if (!old && arr("tirths").some(t => t.name.toLowerCase() === g("f_name").toLowerCase()) && !confirm("A Tirth with this name already exists. Add anyway?")) return;
+  if (!old && arr("tirths").some(t => t.name.toLowerCase() === g("f_name").toLowerCase() && t.city.toLowerCase() === g("f_city").toLowerCase()) && !confirm("A temple with this name already exists in this city. Add anyway?")) return;
   $("#saveBtn").disabled = true;
   try {
     let photo = old ? (old.photoPath ?? null) : null; const f = $("#f_photo").files[0]; if (f) photo = await uploadPhoto(f);
-    await save("tirths", {id: old ? old.id : "w_" + rid(), name:g("f_name"), city:g("f_city"), state:g("f_state"), lat:ll[0], lng:ll[1], sect:g("f_sect"), description:g("f_desc"),
+    await save("tirths", {id: old ? old.id : "w_" + rid(), name:g("f_name"), city:g("f_city"), state:g("f_state"), area:g("f_area"), village:g("f_village"), taluka:g("f_taluka"), district:g("f_district"), pincode:g("f_pin"), address:g("f_addr"), lat:ll[0], lng:ll[1], sect:g("f_sect"), description:g("f_desc"),
       facilities:[...document.querySelectorAll(".fac:checked")].map(c => c.value), phone:g("f_phone"), lastVerified:Date.now(), photoPath:photo,
       abhishekTime:g("f_ab"), darshanTime:g("f_dar"), bhojanTime:g("f_bho"), stayNote:g("f_stay")});
     alert(old ? "Saved." : "Tirth added. It will appear on phones shortly."); editing = null; tab = old ? "tirths" : "add"; render();
@@ -215,8 +218,10 @@ window.saveTirth = async () => {
 
 /* ---------- list ---------- */
 function renderTirths() {
-  const rows = arr("tirths").sort((a,b) => a.name.localeCompare(b.name));
-  $("#main").innerHTML = `<input id="q" placeholder="Search…" oninput="filterRows()"><div class="card"><table><thead><tr><th>Name</th><th>Place</th><th>Verified</th><th></th></tr></thead><tbody id="rows">${rows.map(t => `<tr data-s="${esc((t.name+" "+t.city+" "+t.state).toLowerCase())}"><td>${esc(t.name)}</td><td>${esc(t.city)}, ${esc(t.state)}</td><td>${t.lastVerified ? "✓" : "–"}</td><td><button class="btn ghost" onclick="editTirth('${t.id}')">Edit</button></td></tr>`).join("") || `<tr><td colspan="4" class="muted">No Tirths yet.</td></tr>`}</tbody></table></div><p class="muted">Deleting is not supported yet, because phones keep their own copy. To hide a wrong entry, edit it instead.</p>`;
+  const rows = arr("tirths").sort((a,b) => (a.city||"").localeCompare(b.city||"") || a.name.localeCompare(b.name));
+  const cnt = {}; rows.forEach(t => { const k = (t.city||"").toLowerCase()+"|"+(t.state||"").toLowerCase(); cnt[k] = (cnt[k]||0)+1; });
+  const cities = Object.keys(cnt).length;
+  $("#main").innerHTML = `<input id="q" placeholder="Search name, area, city, district…" oninput="filterRows()"><p class="muted">${rows.length} temples in ${cities} cities</p><div class="card"><table><thead><tr><th>City</th><th>Temple</th><th>Area</th><th>District, State</th><th></th></tr></thead><tbody id="rows">${rows.map(t => { const k=(t.city||"").toLowerCase()+"|"+(t.state||"").toLowerCase(); return `<tr data-s="${esc([t.name,t.city,t.area,t.district,t.taluka,t.village,t.state].join(" ").toLowerCase())}"><td>${esc(t.city)} <span class="tag">${cnt[k]}</span></td><td>${esc(t.name)}</td><td>${esc(t.area)}</td><td>${esc([t.district,t.state].filter(Boolean).join(", "))}</td><td><button class="btn ghost" onclick="editTirth('${t.id}')">Edit</button></td></tr>`; }).join("") || `<tr><td colspan="5" class="muted">No Tirths yet.</td></tr>`}</tbody></table></div><p class="muted">Deleting is not supported yet, because phones keep their own copy. To hide a wrong entry, edit it instead.</p>`;
 }
 window.filterRows = () => { const q = $("#q").value.toLowerCase(); document.querySelectorAll("#rows tr").forEach(r => r.style.display = (r.dataset.s || "").includes(q) ? "" : "none"); };
 window.editTirth = id => { editing = id; tab = "add"; render(); };
@@ -224,7 +229,7 @@ window.editTirth = id => { editing = id; tab = "add"; render(); };
 /* ---------- bulk import ---------- */
 function renderImport() {
   $("#main").innerHTML = `<div class="card"><h3>Bulk import Tirths</h3>
-  <p class="muted">Paste rows from Excel / Google Sheets (with the header row). Columns: <b>name, city, state, lat, lng</b> (required) and optional <b>sect, phone, facilities, abhishek, darshan, bhojan, stay, description</b>. In <i>facilities</i> separate with ; using: ${Object.keys(FAC).join(", ")}.</p>
+  <p class="muted">Paste rows from Excel / Google Sheets (with the header row). Columns: <b>name, city, state, lat, lng</b> (required) and optional <b>area, village, taluka, district, pincode, address, sect, phone, facilities, abhishek, darshan, bhojan, stay, description</b>. In <i>facilities</i> separate with ; using: ${Object.keys(FAC).join(", ")}.</p>
   <textarea id="csv" style="min-height:160px" placeholder="name&#9;city&#9;state&#9;lat&#9;lng&#9;facilities"></textarea>
   <div class="actions"><button class="btn ghost" onclick="previewImport()">Preview</button></div><div id="prev"></div></div>`;
 }
@@ -246,7 +251,7 @@ window.previewImport = () => {
     const fac = g("facilities").split(/[;|]/).map(x => x.trim().toUpperCase()).filter(Boolean);
     if (!g("name") || !g("city") || !g("state") || isNaN(lat) || isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) { bad.push(i + 2); return; }
     const unk = fac.filter(f => !FAC[f]); if (unk.length) { bad.push(i + 2 + " (unknown facility " + unk.join(",") + ")"); return; }
-    importRows.push({id:"w_" + rid(), name:g("name"), city:g("city"), state:g("state"), lat, lng, sect:g("sect") || "Digambar", description:g("description"), facilities:fac, phone:g("phone"), lastVerified:Date.now(), photoPath:null, abhishekTime:g("abhishek"), darshanTime:g("darshan"), bhojanTime:g("bhojan"), stayNote:g("stay")});
+    importRows.push({id:"w_" + rid(), name:g("name"), city:g("city"), state:g("state"), lat, lng, sect:g("sect") || "Digambar", description:g("description"), facilities:fac, phone:g("phone"), area:g("area"), village:g("village"), taluka:g("taluka"), district:g("district"), pincode:g("pincode"), address:g("address"), lastVerified:Date.now(), photoPath:null, abhishekTime:g("abhishek"), darshanTime:g("darshan"), bhojanTime:g("bhojan"), stayNote:g("stay")});
   });
   $("#prev").innerHTML = `<p><b>${importRows.length}</b> Tirths ready. ${bad.length ? `<span style="color:var(--bad)">Skipped rows: ${bad.join(", ")}</span>` : ""}</p>
    <table>${importRows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.city)}, ${esc(r.state)}</td><td>${r.lat}, ${r.lng}</td></tr>`).join("")}</table>
