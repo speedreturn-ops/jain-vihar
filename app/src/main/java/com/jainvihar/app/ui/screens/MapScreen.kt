@@ -6,6 +6,7 @@ import com.jainvihar.app.ui.tr
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -187,16 +188,23 @@ fun MapScreen(
                     com.jainvihar.app.ui.components.OfflineBanner()
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 val chipColors = FilterChipDefaults.filterChipColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                     selectedContainerColor = MaterialTheme.colorScheme.primary,
                     selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                 )
-                FilterChip(selected = liveOnly, onClick = { liveOnly = !liveOnly }, label = { Text(tr("Live")) }, colors = chipColors)
-                FilterChip(selected = showPending, onClick = { showPending = !showPending }, label = { Text(tr("Pending reports")) }, colors = chipColors)
-                FilterChip(selected = showTirths, onClick = { showTirths = !showTirths }, label = { Text(tr("Tirths")) }, colors = chipColors)
-                FilterChip(selected = showDhams, onClick = { showDhams = !showDhams }, label = { Text(tr("Vihar Dham")) }, colors = chipColors)
+                @Composable
+                fun chip(selected: Boolean, label: String, onClick: () -> Unit) {
+                    FilterChip(selected = selected, onClick = onClick, label = { Text(label, maxLines = 1, softWrap = false) }, colors = chipColors)
+                }
+                chip(liveOnly, tr("Live")) { liveOnly = !liveOnly }
+                chip(showDhams, tr("Vihar Dham") + " · ${data.visibleDhams().size}") { showDhams = !showDhams }
+                chip(showTirths, tr("Tirths") + " · ${data.tirths.size}") { showTirths = !showTirths }
+                chip(showPending, tr("Pending")) { showPending = !showPending }
             }
         }
 
