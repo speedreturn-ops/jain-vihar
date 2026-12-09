@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jainvihar.app.data.Repo
 import com.jainvihar.app.data.Status
 import com.jainvihar.app.data.latestAny
@@ -199,7 +200,7 @@ fun MapScreen(
                 )
                 @Composable
                 fun chip(selected: Boolean, label: String, onClick: () -> Unit) {
-                    FilterChip(selected = selected, onClick = onClick, label = { Text(label, maxLines = 1, softWrap = false) }, colors = chipColors)
+                    FilterChip(selected = selected, onClick = onClick, label = { Text(label, maxLines = 1, softWrap = false, fontSize = 13.sp) }, colors = chipColors)
                 }
                 chip(liveOnly, tr("Live")) { liveOnly = !liveOnly }
                 chip(showDhams, tr("Vihar Dham") + " · ${data.visibleDhams().size}") { showDhams = !showDhams }
