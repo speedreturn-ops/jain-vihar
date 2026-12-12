@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.AddLocationAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Directions
@@ -200,11 +201,16 @@ fun MapScreen(
                     selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                 )
                 @Composable
-                fun chip(selected: Boolean, label: String, onClick: () -> Unit) {
-                    FilterChip(selected = selected, onClick = onClick, label = { Text(label, maxLines = 1, softWrap = false, fontSize = 13.sp) }, colors = chipColors)
+                fun chip(selected: Boolean, label: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, tint: androidx.compose.ui.graphics.Color? = null, onClick: () -> Unit) {
+                    FilterChip(
+                        selected = selected, onClick = onClick,
+                        label = { Text(label, maxLines = 1, softWrap = false, fontSize = 13.sp) },
+                        leadingIcon = icon?.let { ic -> { androidx.compose.material3.Icon(ic, null, Modifier.size(16.dp), tint = if (selected) androidx.compose.ui.graphics.Color.Unspecified.takeIf { false } ?: tint ?: androidx.compose.ui.graphics.Color.Unspecified else tint ?: androidx.compose.ui.graphics.Color.Unspecified) } },
+                        colors = chipColors,
+                    )
                 }
                 chip(liveOnly, tr("Live")) { liveOnly = !liveOnly }
-                chip(showDhams, tr("Vihar Dham") + " · ${data.visibleDhams().size}") { showDhams = !showDhams }
+                chip(showDhams, tr("Vihar Dham") + " · ${data.visibleDhams().size}", Icons.Filled.Home, androidx.compose.ui.graphics.Color(0xFF00897B)) { showDhams = !showDhams }
                 chip(showTirths, tr("Tirths") + " · ${data.tirths.size}") { showTirths = !showTirths }
                 chip(showPending, tr("Pending")) { showPending = !showPending }
             }
