@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,7 +50,7 @@ import com.jainvihar.app.ui.tr
 
 /** The Menu tab: every feature and setting in one place. New features are added here as rows. */
 @Composable
-fun MenuScreen(onProfile: () -> Unit, onPlanTrip: () -> Unit, onAddTirth: () -> Unit, onDhams: () -> Unit, onAddDham: () -> Unit, onPage: (String) -> Unit) {
+fun MenuScreen(onSos: () -> Unit, onProfile: () -> Unit, onPlanTrip: () -> Unit, onAddTirth: () -> Unit, onDhams: () -> Unit, onAddDham: () -> Unit, onPage: (String) -> Unit) {
     val data by Repo.data.collectAsState()
     val pending = if (data.isAdmin) data.pendingSightings().size + data.pendingTirthUpdates().size else 0
 
@@ -58,6 +59,7 @@ fun MenuScreen(onProfile: () -> Unit, onPlanTrip: () -> Unit, onAddTirth: () -> 
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            MenuRow(Icons.Filled.Warning, "SOS emergency", "Ask the community within 100 km for urgent help", onSos)
             Section("You")
             MenuRow(Icons.Filled.Person, "My profile", "Name, points and level", onProfile)
             Section("Yatra")
@@ -71,7 +73,9 @@ fun MenuScreen(onProfile: () -> Unit, onPlanTrip: () -> Unit, onAddTirth: () -> 
             MenuRow(Icons.Filled.Language, "Language & text size", "English, Hindi, Gujarati, large text", { onPage("language") })
             MenuRow(Icons.Filled.SystemUpdate, "App updates & data", "Check for updates, shared data status", { onPage("updates") })
             Section("More")
-            MenuRow(Icons.Filled.AdminPanelSettings, "Admin / Moderator", "Verify reports and requests", { onPage("admin") }, badge = pending)
+            if (data.adminRevealed || data.isAdmin) {
+                MenuRow(Icons.Filled.AdminPanelSettings, "Admin / Moderator", "Verify reports and requests", { onPage("admin") }, badge = pending)
+            }
             MenuRow(Icons.Filled.Info, "About", "How Jain Vihar works", { onPage("about") })
             BottomSpace()
         }

@@ -284,6 +284,8 @@ data class AppData(
     val stats: Stats = Stats(),
     val userName: String = "",
     val isAdmin: Boolean = false,
+    /** The Admin row in Menu stays hidden until revealed (About, tap 7 times). */
+    val adminRevealed: Boolean = false,
     /** Notify when a verified sighting is within [alertRadiusKm] of the user. */
     val alertsEnabled: Boolean = false,
     val alertRadiusKm: Int = 25,

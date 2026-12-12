@@ -89,6 +89,7 @@ fun MapScreen(
     onOpenTirth: (String) -> Unit,
     onReport: () -> Unit,
     onOpenDham: (String) -> Unit = {},
+    onSos: () -> Unit = {},
 ) {
     val data by Repo.data.collectAsState()
     val context = LocalContext.current
@@ -220,6 +221,11 @@ fun MapScreen(
                         onClick = { if (hasLocationPermission(context)) locateMe() else permLauncher.launch(LocationPermissions) },
                         containerColor = MaterialTheme.colorScheme.surface,
                     ) { Icon(Icons.Filled.MyLocation, "My location") }
+                    SmallFloatingActionButton(
+                        onClick = onSos,
+                        containerColor = androidx.compose.ui.graphics.Color(0xFFC62828),
+                        contentColor = androidx.compose.ui.graphics.Color.White,
+                    ) { Text("SOS", style = MaterialTheme.typography.labelLarge) }
                     LiveShareFab(preselectMonkId = (sel as? Selection.MonkSel)?.id)
                     ExtendedFloatingActionButton(
                         onClick = onReport,

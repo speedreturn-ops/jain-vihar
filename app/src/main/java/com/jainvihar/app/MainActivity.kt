@@ -11,11 +11,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.jainvihar.app.data.Repo
 import com.jainvihar.app.ui.AppNav
 import com.jainvihar.app.ui.theme.JainViharTheme
 
 class MainActivity : ComponentActivity() {
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra("open_sos", false)) com.jainvihar.app.sos.SosNav.open.value = true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // App always uses the light "Satvik" theme, so keep dark system-bar icons.
@@ -23,6 +30,8 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
         )
+        if (intent?.getBooleanExtra("open_sos", false) == true) com.jainvihar.app.sos.SosNav.open.value = true
+        lifecycleScope.launch { com.jainvihar.app.sos.SosCells.refresh(applicationContext) }
         setContent {
             val data by Repo.data.collectAsState()
             val density = LocalDensity.current

@@ -122,7 +122,8 @@ object Repo {
         return true
     }
 
-    fun disableAdmin() = mutate { it.copy(isAdmin = false) }
+    fun disableAdmin() = mutate { it.copy(isAdmin = false, adminRevealed = false) }
+    fun revealAdmin() = mutate { it.copy(adminRevealed = true) }
 
     // ---------- Nearby alerts ----------
 

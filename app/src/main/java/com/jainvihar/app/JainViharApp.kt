@@ -17,6 +17,9 @@ class JainViharApp : Application() {
         Cloud.start(this)
         if (Repo.data.value.myLiveShareId != null && !com.jainvihar.app.live.LiveShareService.running) Repo.stopLive()
         AlertNotifier.createChannel(this)
+        com.jainvihar.app.sos.SosNotifier.createChannel(this)
+        com.jainvihar.app.sos.Sos.start()
+        com.jainvihar.app.sos.SosCellWorker.schedule(this)
         val d = Repo.data.value
         if (d.alertsEnabled || d.followedMonkIds.isNotEmpty()) AlertScheduler.enable(this)
 

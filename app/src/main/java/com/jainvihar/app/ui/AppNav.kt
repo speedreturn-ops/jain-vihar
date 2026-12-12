@@ -24,6 +24,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,6 +44,7 @@ import androidx.navigation.navArgument
 import com.jainvihar.app.ui.components.UpdatePrompt
 import com.jainvihar.app.update.UpdateManager
 import com.jainvihar.app.ui.screens.AddTirthScreen
+import com.jainvihar.app.ui.screens.SosScreen
 import com.jainvihar.app.ui.screens.DhamListScreen
 import com.jainvihar.app.ui.screens.DhamDetailScreen
 import com.jainvihar.app.ui.screens.AddDhamScreen
@@ -74,6 +76,7 @@ object Routes {
     const val ADMIN = "admin"
     const val SEVA = "seva"
     const val YATRA = "yatra"
+    const val SOS = "sos"
     fun sevaNew(monkId: String? = null) = if (monkId == null) "sevanew" else "sevanew?monkId=$monkId"
     fun sevaDetail(id: String) = "sevadetail/$id"
     fun monk(id: String) = "monk/$id"
@@ -114,6 +117,13 @@ fun AppNav() {
 @Composable
 private fun MainShell() {
     val nav = rememberNavController()
+    val sosOpen by com.jainvihar.app.sos.SosNav.open.collectAsState()
+    LaunchedEffect(sosOpen) {
+        if (sosOpen) {
+            nav.navigate(Routes.SOS)
+            com.jainvihar.app.sos.SosNav.open.value = false
+        }
+    }
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     val showBar = tabs.any { it.route == route }
@@ -149,8 +159,10 @@ private fun MainShell() {
                     onOpenTirth = { nav.navigate(Routes.tirth(it)) },
                     onReport = { nav.navigate(Routes.report()) },
                     onOpenDham = { nav.navigate("dham/$it") },
+                    onSos = { nav.navigate(Routes.SOS) },
                 )
             }
+            composable(Routes.SOS) { SosScreen(onBack = { nav.popBackStack() }) }
             composable(Routes.MONKS) {
                 MonksScreen(
                     onOpenMonk = { nav.navigate(Routes.monk(it)) },
@@ -203,6 +215,7 @@ private fun MainShell() {
             }
             composable(Routes.MENU) {
                 MenuScreen(
+                    onSos = { nav.navigate(Routes.SOS) },
                     onProfile = { nav.navigate("menu/profile") },
                     onPlanTrip = { nav.navigate(Routes.YATRA) },
                     onAddTirth = { nav.navigate(Routes.ADD_TIRTH) },

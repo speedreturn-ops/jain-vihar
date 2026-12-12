@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -122,8 +123,20 @@ private fun ProfileHeaderCards() {
 
 @Composable
 private fun AboutCard() {
+    var taps by remember { mutableStateOf(0) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     SectionCard {
-        Text(tr("About"), style = MaterialTheme.typography.titleMedium)
+        Text(
+            tr("About"), style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.clickable {
+                taps++
+                if (taps >= 7) {
+                    taps = 0
+                    Repo.revealAdmin()
+                    android.widget.Toast.makeText(context, "Admin option is now in the Menu", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            },
+        )
         Text(
             tr("Jain Vihar supports Vihara Seva and Tirth yatra planning with community-reported, admin-verified information. ") +
                 "Always confirm a Maharaj Ji's or Mata Ji's location locally before travelling, and follow the guidance of the sangh.",
