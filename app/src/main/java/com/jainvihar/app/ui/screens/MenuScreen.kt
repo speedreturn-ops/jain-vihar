@@ -73,7 +73,7 @@ fun MenuScreen(onSos: () -> Unit, onProfile: () -> Unit, onPlanTrip: () -> Unit,
             MenuRow(Icons.Filled.Language, "Language & text size", "English, Hindi, Gujarati, large text", { onPage("language") })
             MenuRow(Icons.Filled.SystemUpdate, "App updates & data", "Check for updates, shared data status", { onPage("updates") })
             Section("More")
-            if (data.adminRevealed || data.isAdmin) {
+            if (data.adminRevealed) {
                 MenuRow(Icons.Filled.AdminPanelSettings, "Admin / Moderator", "Verify reports and requests", { onPage("admin") }, badge = pending)
             }
             MenuRow(Icons.Filled.Info, "About", "How Jain Vihar works", { onPage("about") })
