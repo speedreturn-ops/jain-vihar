@@ -84,6 +84,7 @@ private sealed interface Selection {
     data class TirthSel(val id: String) : Selection
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun MapScreen(
     onOpenMonk: (String) -> Unit,
@@ -191,9 +192,10 @@ fun MapScreen(
                     com.jainvihar.app.ui.components.OfflineBanner()
                 }
             }
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 val chipColors = FilterChipDefaults.filterChipColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -201,17 +203,16 @@ fun MapScreen(
                     selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                 )
                 @Composable
-                fun chip(selected: Boolean, label: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, tint: androidx.compose.ui.graphics.Color? = null, onClick: () -> Unit) {
+                fun chip(selected: Boolean, label: String, onClick: () -> Unit) {
                     FilterChip(
                         selected = selected, onClick = onClick,
                         label = { Text(label, maxLines = 1, softWrap = false, fontSize = 13.sp) },
-                        leadingIcon = icon?.let { ic -> { androidx.compose.material3.Icon(ic, null, Modifier.size(16.dp), tint = if (selected) androidx.compose.ui.graphics.Color.Unspecified.takeIf { false } ?: tint ?: androidx.compose.ui.graphics.Color.Unspecified else tint ?: androidx.compose.ui.graphics.Color.Unspecified) } },
                         colors = chipColors,
                     )
                 }
                 chip(liveOnly, tr("Live")) { liveOnly = !liveOnly }
-                chip(showDhams, tr("Vihar Dham") + " · ${data.visibleDhams().size}", Icons.Filled.Home, androidx.compose.ui.graphics.Color(0xFF00897B)) { showDhams = !showDhams }
-                chip(showTirths, tr("Tirths") + " · ${data.tirths.size}") { showTirths = !showTirths }
+                chip(showDhams, tr("Vihar Dham")) { showDhams = !showDhams }
+                chip(showTirths, tr("Tirths")) { showTirths = !showTirths }
                 chip(showPending, tr("Pending")) { showPending = !showPending }
             }
         }
