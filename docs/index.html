@@ -56,8 +56,8 @@ pre{white-space:pre-wrap;background:#f6efe2;padding:8px;border-radius:8px;font-s
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth, signInAnonymously} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore, collection, doc, setDoc, onSnapshot, getDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getAuth, signInAnonymously, signInWithEmailAndPassword, signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore, collection, doc, setDoc, updateDoc, onSnapshot, getDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const PIN = "1008";
 const app = initializeApp({apiKey:"AIzaSyA6dxTHgrylOYznBg36hq2XAdSA7e4aTEo", projectId:"jain-vihar", appId:"1:220456675432:android:685d5b948486ff7f26b3dd", authDomain:"jain-vihar.firebaseapp.com"});
@@ -126,9 +126,9 @@ async function uploadPhoto(file) {
 /* ---------- tabs ---------- */
 function render() {
   const n = pendingCount();
-  $("#tabs").innerHTML = [["approvals","Approvals" + (n ? `<span class="badge">${n}</span>` : "")],["add", editing ? "Edit Tirth" : "Add Tirth"],["tirths","All Tirths (" + data.tirths.size + ")"],["import","Bulk import"],["manage","Delete entries"]]
+  $("#tabs").innerHTML = [["approvals","Approvals" + (n ? `<span class="badge">${n}</span>` : "")],["add", editing ? "Edit Tirth" : "Add Tirth"],["tirths","All Tirths (" + data.tirths.size + ")"],["import","Bulk import"],["manage","Delete entries"],["sos","SOS" + (sosPending() ? `<span class="badge">${sosPending()}</span>` : "")]]
     .map(([k,l]) => `<button class="${tab===k?"on":""}" onclick="go('${k}')">${l}</button>`).join("");
-  if (tab === "approvals") renderApprovals(); else if (tab === "add") renderForm(); else if (tab === "tirths") renderTirths(); else if (tab === "manage") renderManage(); else renderImport();
+  if (tab === "approvals") renderApprovals(); else if (tab === "add") renderForm(); else if (tab === "tirths") renderTirths(); else if (tab === "manage") renderManage(); else if (tab === "sos") renderSos(); else renderImport();
 }
 window.go = t => { if (t !== "add") editing = null; tab = t; render(); };
 function pendingCount() { return ["newtirths","tirthupdates","dhams","sightings","seva"].reduce((a,k) => a + pend(arr(k)).length, 0); }
@@ -225,6 +225,46 @@ function renderTirths() {
 }
 window.filterRows = () => { const q = $("#q").value.toLowerCase(); document.querySelectorAll("#rows tr").forEach(r => r.style.display = (r.dataset.s || "").includes(q) ? "" : "none"); };
 window.editTirth = id => { editing = id; tab = "add"; render(); };
+
+/* ---------- SOS ---------- */
+let sosUsers = [], sosAlerts = [], sosAttached = false, sosErr = "";
+const sosPending = () => sosUsers.filter(u => u.status === "PENDING").length;
+function attachSos() {
+  if (sosAttached) return; sosAttached = true;
+  onSnapshot(collection(db, "sosusers"), snap => { sosUsers = snap.docs.map(d => ({uid: d.id, ...d.data()})); sosErr = ""; render(); }, e => { sosErr = e.message; sosAttached = false; render(); });
+  onSnapshot(collection(db, "sos"), snap => { sosAlerts = snap.docs.map(d => ({id: d.id, ...d.data()})).sort((a,b) => (b.createdAt||0) - (a.createdAt||0)).slice(0, 60); render(); }, () => {});
+}
+window.adminLogin = async () => {
+  try { await signInWithEmailAndPassword(auth, $("#ae").value.trim(), $("#ap").value); sosAttached = false; attachSos(); render(); }
+  catch (e) { alert("Sign-in failed: " + e.message); }
+};
+window.adminLogout = async () => { await signOut(auth); await signInAnonymously(auth); sosUsers = []; sosAlerts = []; sosAttached = false; render(); };
+const isAdminUser = () => auth.currentUser && !auth.currentUser.isAnonymous;
+function renderSos() {
+  if (!isAdminUser()) {
+    $("#main").innerHTML = `<div class="card"><h3>Admin sign-in</h3><p class="muted">SOS approvals need your admin email and password (created in Firebase → Authentication → Users). The PIN alone is not enough for SOS.</p>
+      <label>Email</label><input id="ae" type="email"><label>Password</label><input id="ap" type="password">
+      <div class="actions"><button class="btn" onclick="adminLogin()">Sign in</button></div></div>`;
+    return;
+  }
+  attachSos();
+  const st = u => `<span class="tag ${u.status === "APPROVED" ? "VERIFIED" : (u.status === "PENDING" ? "PENDING" : "REJECTED")}">${u.status}</span>`;
+  const order = {PENDING:0, SUSPENDED:1, APPROVED:2, REJECTED:3};
+  let h = `<div class="actions"><span class="muted">Signed in as ${esc(auth.currentUser.email)}</span><button class="btn ghost" onclick="adminLogout()">Sign out</button></div>${sosErr ? `<p style="color:var(--bad)">${esc(sosErr)} – check that your email is in the Firestore rules.</p>` : ""}`;
+  h += `<h2>People who asked to send SOS</h2><p class="muted">Call the number to confirm who they are before approving.</p>`;
+  const us = [...sosUsers].sort((a,b) => (order[a.status]??9) - (order[b.status]??9));
+  h += us.length ? us.map(u => `<div class="card">${st(u)}<h3>${esc(u.name)} · ${esc(u.phone)}</h3><div class="muted">${esc(u.reason)} · asked ${ago(u.requestedAt)}</div>${u.note ? `<div>Note: ${esc(u.note)}</div>` : ""}
+    <div class="actions">${u.status !== "APPROVED" ? `<button class="btn ok" onclick="sosSet('${u.uid}','APPROVED')">Approve</button>` : `<button class="btn bad" onclick="sosSet('${u.uid}','SUSPENDED')">Suspend</button>`}
+    ${u.status === "PENDING" ? `<button class="btn bad" onclick="sosSet('${u.uid}','REJECTED')">Reject</button>` : ""}</div></div>`).join("") : `<p class="muted">No requests yet.</p>`;
+  h += `<h2>Recent SOS alerts</h2>`;
+  h += sosAlerts.length ? `<div class="card"><table><thead><tr><th>When</th><th>Who</th><th>Type</th><th>Status</th><th>Responding / false</th><th></th></tr></thead><tbody>${sosAlerts.map(a => `<tr><td>${ago(a.createdAt)}</td><td>${esc(a.name)} ${esc(a.phone)}</td><td>${esc(a.type)}</td><td>${esc(a.status)}${a.reason ? " – " + esc(a.reason) : ""}</td><td>${a.responding||0} / ${a.falseCount||0}</td><td><a target="_blank" href="https://www.google.com/maps?q=${a.lat},${a.lng}">map</a> ${a.status === "ACTIVE" ? `<button class="btn ghost" onclick="sosClose('${a.id}')">Close</button>` : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No alerts yet.</p>`;
+  $("#main").innerHTML = h;
+}
+window.sosSet = async (uid, status) => {
+  let note = ""; if (status === "REJECTED" || status === "SUSPENDED") { note = prompt("Reason (shown to the person):", "") ; if (note === null) return; }
+  try { await updateDoc(doc(db, "sosusers", uid), {status, note, reviewedAt: Date.now(), reviewedBy: auth.currentUser.email}); } catch (e) { alert("Failed: " + e.message); }
+};
+window.sosClose = async id => { try { await updateDoc(doc(db, "sos", id), {status: "RESOLVED", resolvedAt: Date.now()}); } catch (e) { alert("Failed: " + e.message); } };
 
 /* ---------- delete entries ---------- */
 const placeOf = o => [o.area,o.village,o.city,o.district,o.state].filter(Boolean).join(", ");

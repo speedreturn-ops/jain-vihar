@@ -1,0 +1,45 @@
+rules_version = '2';
+
+// Jain Vihar Firestore rules.
+// Replace ADMIN_EMAIL below with the email of the admin account(s) you create in
+// Firebase -> Authentication -> Users. Then paste this whole file into
+// Firebase -> Firestore Database -> Rules -> Publish (or deploy with the Firebase CLI).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email in ['ADMIN_EMAIL'];
+    }
+
+    // Existing shared data (monks, sightings, Tirths, Seva, Dham, photos ...).
+    match /{col}/{doc} {
+      allow read, write: if signedIn() && col.matches('jainvihar_.*');
+    }
+
+    // People who asked to send SOS, and whether an admin approved them.
+    match /sosusers/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.status == 'PENDING';
+      allow update, delete: if isAdmin();
+    }
+
+    // SOS alerts. The Cloud Function checks approval and limits, then sends the push.
+    match /sos/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.senderUid == request.auth.uid
+        && request.resource.data.status == 'PENDING';
+      allow update: if isAdmin()
+        || (signedIn() && resource.data.senderUid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolvedAt'])
+            && request.resource.data.status == 'RESOLVED');
+
+      // One flag per person per alert (RESPONDING or FALSE_ALARM).
+      match /flags/{uid} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.auth.uid == uid;
+      }
+    }
+  }
+}
